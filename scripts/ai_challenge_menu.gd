@@ -45,7 +45,7 @@ func _ready() -> void:
 		button.text = option.name + "\n" + option.detail
 		button.custom_minimum_size = BUTTON_SIZE
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		button.custom_font_size = 15
+		button.add_theme_font_size_override("font_size", 15)
 		button.pressed.connect(_on_difficulty_selected.bind(option.id))
 		column.add_child(button)
 
