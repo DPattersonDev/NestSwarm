@@ -197,7 +197,8 @@ func _ready() -> void:
 
 	# AI Challenge upgrades are applied through the same saved-upgrade
 	# pipeline used by player characters.
-	AIOpponent.ensure_initial_upgrades()
+	if GameState.current_round == 1:
+		AIOpponent.ensure_initial_upgrades()
 
 
 	var enemy_team = (
