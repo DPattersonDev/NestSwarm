@@ -319,7 +319,7 @@ func create_enemy_select_ui() -> void:
 
 
 	title.text = (
-		"DEV ENEMY SELECT"
+		"CHOOSE YOUR OPPONENT"
 	)
 
 
@@ -347,7 +347,7 @@ func create_enemy_select_ui() -> void:
 
 
 	description.text = (
-		"Choose the exact 4 opponents for this test match."
+		"Choose four opponents for your Easy AI Challenge."
 	)
 
 
@@ -375,7 +375,7 @@ func create_enemy_select_ui() -> void:
 
 
 	selection_label.text = (
-		"Selected Enemies: 0 / 4"
+		"Opponents Selected: 0 / 4"
 	)
 
 
@@ -525,7 +525,7 @@ func create_enemy_select_ui() -> void:
 
 
 	start_button.text = (
-		"START TEST BATTLE"
+		"START CHALLENGE"
 	)
 
 
@@ -793,7 +793,7 @@ func _on_enemy_button_pressed(
 func update_enemy_select_ui() -> void:
 
 	selection_label.text = (
-		"Selected Enemies: "
+		 "Opponents Selected: "
 		+ str(
 			selected_enemies.size()
 		)
@@ -854,7 +854,7 @@ func _on_start_test_pressed() -> void:
 
 
 	print("====================")
-	print("DEV ENEMY TEAM")
+	print("EASY CHALLENGE OPPONENT TEAM")
 	print("====================")
 
 
