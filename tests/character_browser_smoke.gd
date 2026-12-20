@@ -1,5 +1,7 @@
 extends SceneTree
 
+const CharacterInstincts = preload("res://scripts/character_instincts.gd")
+
 var failures: int = 0
 
 func _initialize() -> void:
@@ -43,7 +45,10 @@ func run() -> void:
   check(not root.get_node("UpgradeDatabase").get_special(data.character_name).is_empty(), "%s special ability" % data.character_name)
   check(text_in(browser.overview).contains(str(data.max_health)), "%s current base HP" % data.character_name)
   check(browser.stories.has(data.character_name), "%s story" % data.character_name)
+  check(not CharacterInstincts.targeting_text(data.character_name).is_empty(), "%s targeting text" % data.character_name)
   browser.story_button.pressed.emit()
+  check(text_in(browser.story).contains(CharacterInstincts.relationship_text(data.character_name)), "%s relationship shown" % data.character_name)
+  check(text_in(browser.story).contains(CharacterInstincts.inspiration_text(data.character_name)), "%s species inspiration shown" % data.character_name)
   check(browser.story.visible and not browser.overview.visible, "Story page opens")
   check(text_in(browser.story).contains(browser.stories[data.character_name].biography), "Correct story rendered")
   browser.overview_button.pressed.emit()
@@ -120,5 +125,10 @@ func run() -> void:
  current_scene._go_back()
  await process_frame
  check(current_scene.name == "MainMenu", "Back returns to menu")
+ check(CharacterInstincts.rule_for("Nyzara").get("preferred_factions", []).has("Scolyra"), "Nyzara prioritizes opposing Scolyra only")
+ check(CharacterInstincts.rule_for("Syrra").get("preferred_names", []).has("Kaelor"), "Syrra hunts Kaelor")
+ check(CharacterInstincts.rule_for("Veyra").get("avoided_names", []).has("Melora"), "Veyra avoids Melora")
+ check(CharacterInstincts.rule_for("Melora").get("avoided_names", []).has("Veyra"), "Melora avoids Veyra")
+ check(CharacterInstincts.RULES.size() == 11, "Only selected characters receive special instincts")
  print("Character browser smoke: %s" % ("PASS" if failures == 0 else "FAIL (%d)" % failures))
  quit(0 if failures == 0 else 1)
