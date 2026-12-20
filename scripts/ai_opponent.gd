@@ -30,8 +30,8 @@ func prepare_between_round() -> void:
 		consider_replacement()
 
 	for character in GameState.enemy_team:
-		var is_new_replacement := character.character_name == GameState.enemy_replacement_name
-		var picks := GameState.enemy_replacement_upgrade_picks if is_new_replacement else 1
+		var is_new_replacement: bool = character.character_name == GameState.enemy_replacement_name
+		var picks: int = GameState.enemy_replacement_upgrade_picks if is_new_replacement else 1
 		for _pick in range(maxi(1, picks)):
 			if not award_upgrade(character, true):
 				break
