@@ -936,7 +936,7 @@ func end_match() -> void:
 	if GameState.ai_challenge_active:
 		winner_label.text = (
 			("PLAYER WINS" if match_winner == 1 else "AI WINS")
-			+ " THE AI CHALLENGE!\\n\\n"
+			+ " THE AI CHALLENGE!\n\n"
 			+ str(GameState.player_round_wins)
 			+ " - "
 			+ str(GameState.enemy_round_wins)
@@ -945,7 +945,7 @@ func end_match() -> void:
 		winner_label.text = (
 			"TEAM "
 			+ str(match_winner)
-			+ " WINS THE MATCH!\\n\\n"
+			+ " WINS THE MATCH!\n\n"
 			+ str(GameState.player_round_wins)
 			+ " - "
 			+ str(GameState.enemy_round_wins)
