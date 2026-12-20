@@ -284,6 +284,11 @@ func create_roster() -> void:
 		thesira
 	]
 
+	# Match the normal randomized opponent rules: a character cannot
+	# appear on both sides of the same colony battle.
+	for player_character in GameState.selected_team:
+		full_roster.erase(player_character)
+
 
 # =========================================================
 # CREATE UI
@@ -518,7 +523,7 @@ func create_enemy_select_ui() -> void:
 
 
 	# =====================================================
-	# START TEST BUTTON
+	# START CHALLENGE BUTTON
 	# =====================================================
 
 	start_button = Button.new()
