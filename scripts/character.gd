@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 const CombatFX = preload("res://scripts/combat_fx.gd")
+const CharacterInstincts = preload("res://scripts/character_instincts.gd")
 
 # =========================================================
 # DEBUG SETTINGS
@@ -5574,12 +5575,57 @@ func check_moonshot_progress() -> void:
 # =========================================================
 
 func find_closest_enemy() -> CharacterBody2D:
-	var best_enemy: CharacterBody2D = null
-	var best_distance := INF
+	var eligible: Array = []
 	for enemy in get_living_enemies():
-		if enemy.is_untargetable():
-			continue
-		var distance := global_position.distance_squared_to(enemy.global_position)
+		if not enemy.is_untargetable():
+			eligible.append(enemy)
+
+	if eligible.is_empty():
+		return null
+
+	var instinct: Dictionary = CharacterInstincts.rule_for(get_character_name())
+	var preferred: Array = []
+	var preferred_names: Array = instinct.get("preferred_names", [])
+	var preferred_factions: Array = instinct.get("preferred_factions", [])
+
+	for enemy in eligible:
+		var enemy_name: String = enemy.get_character_name()
+		var enemy_faction: String = ""
+		if enemy.character_data != null:
+			enemy_faction = enemy.character_data.faction
+		if preferred_names.has(enemy_name) or preferred_factions.has(enemy_faction):
+			preferred.append(enemy)
+
+	if bool(instinct.get("prefer_wounded", false)):
+		var wounded: Array = []
+		for enemy in eligible:
+			if get_health_percent(enemy) < 0.70:
+				wounded.append(enemy)
+		if not wounded.is_empty():
+			preferred = wounded
+
+	# A personal pursuit only takes precedence while its prey is available.
+	if not preferred.is_empty():
+		return _closest_from_candidates(preferred)
+
+	# Avoidance is conditional: never leave a character without a target.
+	var avoided_names: Array = instinct.get("avoided_names", [])
+	if not avoided_names.is_empty():
+		var alternatives: Array = []
+		for enemy in eligible:
+			if not avoided_names.has(enemy.get_character_name()):
+				alternatives.append(enemy)
+		if not alternatives.is_empty():
+			return _closest_from_candidates(alternatives)
+
+	return _closest_from_candidates(eligible)
+
+
+func _closest_from_candidates(candidates: Array) -> CharacterBody2D:
+	var best_enemy: CharacterBody2D = null
+	var best_distance: float = INF
+	for enemy in candidates:
+		var distance: float = global_position.distance_squared_to(enemy.global_position)
 		if distance < best_distance:
 			best_distance = distance
 			best_enemy = enemy
