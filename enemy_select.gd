@@ -2,7 +2,7 @@ extends Control
 
 
 # =========================================================
-# DEV ENEMY SELECT
+# EASY CHALLENGE OPPONENT SELECT
 # =========================================================
 #
 # Development-only enemy selection screen.
@@ -539,7 +539,7 @@ func create_enemy_select_ui() -> void:
 
 
 	start_button.pressed.connect(
-		_on_start_test_pressed
+		_on_start_challenge_pressed
 	)
 
 
@@ -836,10 +836,10 @@ func update_enemy_select_ui() -> void:
 
 
 # =========================================================
-# START TEST BATTLE
+# START EASY CHALLENGE
 # =========================================================
 
-func _on_start_test_pressed() -> void:
+func _on_start_challenge_pressed() -> void:
 
 	if selected_enemies.size() != 4:
 		return
