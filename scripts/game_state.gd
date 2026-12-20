@@ -11,6 +11,14 @@ var selected_team: Array[CharacterData] = []
 # Opponent team.
 var enemy_team: Array = []
 
+# AI Challenge settings persist while the selected team is drafted.
+var ai_challenge_active: bool = false
+var ai_difficulty: String = ""
+var last_round_winner: int = 0
+var enemy_retired_character_names: Array[String] = []
+var enemy_replacement_name: String = ""
+var enemy_replacement_upgrade_picks: int = 0
+
 
 # =========================================================
 # CHARACTER UPGRADES
@@ -245,6 +253,14 @@ func record_replacement(
 # NEW MATCH
 # =========================================================
 
+func configure_ai_challenge(difficulty: String) -> void:
+	ai_challenge_active = true
+	ai_difficulty = difficulty.to_lower()
+
+func configure_standard_match() -> void:
+	ai_challenge_active = false
+	ai_difficulty = ""
+
 func reset_match() -> void:
 
 	last_enemy_formation.clear()
@@ -266,6 +282,11 @@ func reset_match() -> void:
 
 
 	current_round = 1
+	wins_needed = 4 if ai_challenge_active else 3
+	last_round_winner = 0
+	enemy_retired_character_names.clear()
+	enemy_replacement_name = ""
+	enemy_replacement_upgrade_picks = 0
 
 	player_round_wins = 0
 
