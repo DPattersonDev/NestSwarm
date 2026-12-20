@@ -343,7 +343,7 @@ func _create_story(data: CharacterData) -> void:
  story.add_child(_label("PERSONAL CONNECTIONS", 16, GOLD))
  story.add_child(_body(CharacterInstincts.relationship_text(data.character_name), 19))
  story.add_child(_label("SPECIES & INSTINCT", 16, GOLD))
- story.add_child(_body(CharacterInstincts.inspiration_text(data.character_name), 17, MUTED))
+ story.add_child(_body(CharacterInstincts.inspiration_text(data.character_name, data.faction), 17, MUTED))
  story.add_child(_button("←  Back to Overview", _set_page.bind(false)))
 
 func _create_thumbnails() -> void:
