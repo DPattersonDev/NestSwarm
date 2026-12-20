@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 GameState="*uid://bvnxhl2rovhyl"
 UpgradeDatabase="*uid://lkvqmm8cojbe"
 SynergyManager="*uid://rky8tafqi5xg"
+AIOpponent="*res://scripts/ai_opponent.gd"
 
 [display]
 
