@@ -35,7 +35,7 @@ func _ready() -> void:
 	column.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "Choose your opponent's intelligence"
+	subtitle.text = "Best of 7 • First to 4 round wins\nChoose an opponent difficulty"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 16)
 	column.add_child(subtitle)
