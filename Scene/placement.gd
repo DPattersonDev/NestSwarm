@@ -1845,19 +1845,9 @@ func start_round() -> void:
 		)
 
 
-	# =====================================================
-	# DEV ENEMY SELECT
-	# =====================================================
-
-	if GameState.current_round == 1:
-
-		get_tree().change_scene_to_file(
-			"res://enemy_select.tscn"
-		)
-
-
+	# Easy AI Challenge lets the player choose the four opponents.
+	# Other difficulties generate the enemy colony automatically.
+	if GameState.current_round == 1 and GameState.ai_challenge_active and GameState.ai_difficulty == "easy":
+		get_tree().change_scene_to_file("res://enemy_select.tscn")
 	else:
-
-		get_tree().change_scene_to_file(
-			"res://game.tscn"
-		)
+		get_tree().change_scene_to_file("res://game.tscn")
