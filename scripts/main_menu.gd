@@ -168,6 +168,7 @@ func _on_ai_challenge_button_pressed() -> void:
 
 
 func _on_pvp_button_pressed() -> void:
+	GameState.configure_standard_match()
 	get_tree().change_scene_to_file("res://Scene/PrivatePvp.tscn")
 
 
