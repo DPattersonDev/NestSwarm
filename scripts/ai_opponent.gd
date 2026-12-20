@@ -113,7 +113,7 @@ func score_upgrade(character: CharacterData, upgrade: Dictionary) -> float:
 	score += float(abs(hash(str(upgrade.get("id", name))) % 997)) / 100000.0
 	return score
 
-func _keyword_score(text: String, keywords: Array[String], weight: float) -> float:
+func _keyword_score(text: String, keywords: Array, weight: float) -> float:
 	var score := 0.0
 	for keyword in keywords:
 		if text.contains(keyword):
@@ -132,7 +132,7 @@ func create_counter_team(player_team: Array, roster: Array) -> Array:
 			candidates.append(data)
 
 	var selected: Array[CharacterData] = []
-	var roles_needed: Array[String] = ["Vanguard", "Marksman", "Support", "Assassin"]
+	var roles_needed: Array = ["Vanguard", "Marksman", "Support", "Assassin"]
 	while selected.size() < 4 and not candidates.is_empty():
 		var best_index := 0
 		var best_score := -INF
