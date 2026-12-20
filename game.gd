@@ -1862,11 +1862,14 @@ func get_live_effect_text(
 
 func update_score_label() -> void:
 
+	var series_prefix := "BEST OF 7  |  " if GameState.ai_challenge_active else ""
 	score_label.text = (
-		"ROUND "
+		series_prefix
+		+ "ROUND "
 		+ str(GameState.current_round)
 		+ "     "
 		+ str(GameState.player_round_wins)
 		+ " - "
 		+ str(GameState.enemy_round_wins)
+		+ ("  (FIRST TO 4)" if GameState.ai_challenge_active else "")
 	)
