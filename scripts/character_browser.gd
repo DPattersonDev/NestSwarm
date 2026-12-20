@@ -276,9 +276,9 @@ func _show_character() -> void:
  _set_page(story_open)
 
 func _create_overview(data: CharacterData) -> void:
- overview.add_child(_label("TARGETING", 16, GOLD))
- overview.add_child(_body("Closest living, targetable enemy", 21))
- overview.add_child(_body("Reassesses during combat. Ability effects can temporarily override targeting.", 16, MUTED))
+ overview.add_child(_label("TARGETING INSTINCT", 16, GOLD))
+ overview.add_child(_body(CharacterInstincts.targeting_text(data.character_name), 19))
+ overview.add_child(_body("Reassesses during combat. Active ability effects can temporarily override these instincts.", 15, MUTED))
  overview.add_child(_label("BASE STATS", 16, GOLD))
  var stats := GridContainer.new()
  stats.columns = 3
@@ -340,6 +340,10 @@ func _create_story(data: CharacterData) -> void:
  quote.add_theme_color_override("font_color", GOLD)
  story.add_child(quote)
  story.add_child(_body(str(entry.get("biography", "This character's story is yet to be told.")), 23))
+ story.add_child(_label("PERSONAL CONNECTIONS", 16, GOLD))
+ story.add_child(_body(CharacterInstincts.relationship_text(data.character_name), 19))
+ story.add_child(_label("SPECIES & INSTINCT", 16, GOLD))
+ story.add_child(_body(CharacterInstincts.inspiration_text(data.character_name), 17, MUTED))
  story.add_child(_button("←  Back to Overview", _set_page.bind(false)))
 
 func _create_thumbnails() -> void:
