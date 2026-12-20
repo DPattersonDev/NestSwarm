@@ -394,13 +394,15 @@ func get_character_data(
 
 func character_has_upgrade(
 	character_name: String,
-	upgrade_id: String
+	upgrade_id: String,
+	is_enemy: bool = false
 ) -> bool:
 
-	if not GameState.character_upgrades.has(character_name):
+	var loadout: Dictionary = GameState.enemy_character_upgrades if is_enemy else GameState.character_upgrades
+	if not loadout.has(character_name):
 		return false
 
-	for upgrade in GameState.character_upgrades[character_name]:
+	for upgrade in loadout[character_name]:
 
 		if (
 			upgrade.has("id")
@@ -416,16 +418,18 @@ func character_has_upgrade(
 # =========================================================
 
 func get_upgrade_pool(
-	character_name: String
+	character_name: String,
+	is_enemy: bool = false
 ) -> Array:
 
+	var loadout: Dictionary = GameState.enemy_character_upgrades if is_enemy else GameState.character_upgrades
 	var upgrade_pool: Array = []
 
 
 	# Equipment may be selected again only up to its explicit copy limit.
 	for item in equipment:
 		var owned_count: int = 0
-		for owned in GameState.character_upgrades.get(character_name, []):
+		for owned in loadout.get(character_name, []):
 			if owned.get("id", "") == item["id"]:
 				owned_count += 1
 		if owned_count < int(item.get("max_copies", 1)):
@@ -450,7 +454,8 @@ func get_upgrade_pool(
 
 			if not character_has_upgrade(
 				character_name,
-				class_upgrade["id"]
+				class_upgrade["id"],
+				is_enemy
 			):
 				upgrade_pool.append(class_upgrade)
 
@@ -462,7 +467,8 @@ func get_upgrade_pool(
 
 		if not character_has_upgrade(
 			character_name,
-			special_upgrade["id"]
+			special_upgrade["id"],
+			is_enemy
 		):
 			upgrade_pool.append(special_upgrade)
 
