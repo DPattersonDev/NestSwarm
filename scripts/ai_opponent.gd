@@ -148,7 +148,7 @@ func create_counter_team(player_team: Array, roster: Array) -> Array:
 		candidates.remove_at(best_index)
 	return selected
 
-func _counter_character_score(candidate: CharacterData, player_team: Array, roles_needed: Array[String]) -> float:
+func _counter_character_score(candidate: CharacterData, player_team: Array, roles_needed: Array) -> float:
 	var score := float(candidate.damage) * 1.4 + float(candidate.max_health) * 0.12 + float(candidate.move_speed) * 0.04
 	if roles_needed.has(candidate.class_role):
 		score += 5.0
