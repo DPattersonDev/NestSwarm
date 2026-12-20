@@ -190,12 +190,14 @@ func _ready() -> void:
 	# =====================================================
 
 	if GameState.enemy_team.size() != 4:
+		if GameState.ai_challenge_active and GameState.ai_difficulty == "extreme":
+			GameState.enemy_team = AIOpponent.create_counter_team(player_team, full_roster)
+		else:
+			GameState.enemy_team = create_random_enemy_team(player_team)
 
-		GameState.enemy_team = (
-			create_random_enemy_team(
-				player_team
-			)
-		)
+	# AI Challenge upgrades are applied through the same saved-upgrade
+	# pipeline used by player characters.
+	AIOpponent.ensure_initial_upgrades()
 
 
 	var enemy_team = (
@@ -208,10 +210,10 @@ func _ready() -> void:
 	# =====================================================
 
 	if not formation_valid(enemy_team, GameState.enemy_placements, true):
-
-		create_random_enemy_placement(
-			enemy_team
-		)
+		if GameState.ai_challenge_active and GameState.ai_difficulty == "extreme":
+			GameState.enemy_placements = AIOpponent.create_counter_formation(enemy_team)
+		else:
+			create_random_enemy_placement(enemy_team)
 
 
 	repair_player_formation(player_team)
@@ -833,6 +835,7 @@ func end_round(
 	GameState.record_round_winner(
 		winning_team
 	)
+	GameState.last_round_winner = winning_team
 
 
 	update_score_label()
