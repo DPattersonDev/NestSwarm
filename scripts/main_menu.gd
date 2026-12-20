@@ -74,7 +74,8 @@ func _ready() -> void:
 	buttons.add_theme_constant_override("separation", 9)
 	menu.add_child(buttons)
 	buttons.add_child(_menu_button("PLAY", _on_play_button_pressed, true))
-	buttons.add_child(_menu_button("PRIVATE PVP TEST", _on_pvp_button_pressed))
+	buttons.add_child(_menu_button("AI CHALLENGE", _on_ai_challenge_button_pressed))
+	buttons.add_child(_menu_button("PRIVATE PVP", _on_pvp_button_pressed))
 	buttons.add_child(_menu_button("CHARACTERS", _on_character_button_pressed))
 	buttons.add_child(_menu_button("SETTINGS", _on_settings_button_pressed))
 
@@ -159,7 +160,11 @@ func _button_style(fill: Color, border: Color) -> StyleBoxFlat:
 
 
 func _on_play_button_pressed() -> void:
+	GameState.configure_standard_match()
 	get_tree().change_scene_to_file("res://Scene/CharacterSelect.tscn")
+
+func _on_ai_challenge_button_pressed() -> void:
+	get_tree().change_scene_to_file("res://Scene/AIChallenge.tscn")
 
 
 func _on_pvp_button_pressed() -> void:
