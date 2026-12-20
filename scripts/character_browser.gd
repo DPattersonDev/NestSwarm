@@ -340,6 +340,8 @@ func _create_story(data: CharacterData) -> void:
  quote.add_theme_color_override("font_color", GOLD)
  story.add_child(quote)
  story.add_child(_body(str(entry.get("biography", "This character's story is yet to be told.")), 23))
+ story.add_child(_label("HISTORY", 16, GOLD))
+ story.add_child(_body(CharacterInstincts.history_text(data.character_name), 18))
  story.add_child(_label("PERSONAL CONNECTIONS", 16, GOLD))
  story.add_child(_body(CharacterInstincts.relationship_text(data.character_name), 19))
  story.add_child(_label("SPECIES & INSTINCT", 16, GOLD))
