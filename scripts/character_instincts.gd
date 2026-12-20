@@ -78,6 +78,16 @@ static func relationship_text(character_name: String) -> String:
  var rule := rule_for(character_name)
  return str(rule.get("relationship", "No defining rivalry or personal bond has been recorded."))
 
-static func inspiration_text(character_name: String) -> String:
+static func inspiration_text(character_name: String, faction: String) -> String:
  var rule := rule_for(character_name)
- return str(rule.get("inspiration", "Its instincts and adaptations are shaped by its species-inspired design."))
+ if rule.has("inspiration"):
+  return str(rule["inspiration"])
+ var faction_notes: Dictionary = {
+  "Vesper": "Bees and social wasps rely on chemical signals, coordinated defense, and specialized roles. Their colonies can be organized around a reproductive queen and workers.",
+  "Anttalope": "Praying mantises are solitary ambush predators. Their raptorial forelegs seize prey, while camouflage and stillness help them strike at close range.",
+  "Caraphex": "Many beetles protect themselves with a hardened exoskeleton; in winged beetles, the forewings form protective covers called elytra.",
+  "Scolyra": "Centipedes are segmented predators that use a modified front pair of legs, called forcipules, to deliver venom and subdue prey.",
+  "Formicara": "Ants are eusocial insects. Pheromone trails, cooperative brood care, and coordinated foraging let colonies act through many individuals.",
+  "Lepidra": "Moths and butterflies have wings covered in tiny scales. Many moths are active at night and use celestial cues and other sensory signals to navigate."
+ }
+ return str(faction_notes.get(faction, "Its instincts and adaptations are shaped by its species-inspired design."))
