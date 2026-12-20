@@ -48,7 +48,7 @@ func run() -> void:
   check(not CharacterInstincts.targeting_text(data.character_name).is_empty(), "%s targeting text" % data.character_name)
   browser.story_button.pressed.emit()
   check(text_in(browser.story).contains(CharacterInstincts.relationship_text(data.character_name)), "%s relationship shown" % data.character_name)
-  check(text_in(browser.story).contains(CharacterInstincts.inspiration_text(data.character_name)), "%s species inspiration shown" % data.character_name)
+  check(text_in(browser.story).contains(CharacterInstincts.inspiration_text(data.character_name, data.faction)), "%s species inspiration shown" % data.character_name)
   check(browser.story.visible and not browser.overview.visible, "Story page opens")
   check(text_in(browser.story).contains(browser.stories[data.character_name].biography), "Correct story rendered")
   browser.overview_button.pressed.emit()
