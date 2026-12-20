@@ -102,13 +102,12 @@ var ledger_upgrades_label: Label
 func _ready() -> void:
 
 	if GameState.selected_team.size() != 4:
-
-		print(
-			"Upgrade Error: Player does not have 4 characters."
-		)
-
+		print("Upgrade Error: Player does not have 4 characters.")
 		return
 
+	# The opponent makes its decisions automatically while the player
+	# uses the existing upgrade and replacement screens.
+	AIOpponent.prepare_between_round()
 
 	create_upgrade_ui()
 
