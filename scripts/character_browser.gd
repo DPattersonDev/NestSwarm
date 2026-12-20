@@ -1,6 +1,7 @@
 extends Control
 ## A read-only codex: it never writes GameState or modifies CharacterData.
 const Catalog = preload("res://scripts/character_catalog.gd")
+const CharacterInstincts = preload("res://scripts/character_instincts.gd")
 const CANVAS := Vector2(1440, 900)
 const GOLD := Color("e9b95d")
 const INK := Color("0c1015")
