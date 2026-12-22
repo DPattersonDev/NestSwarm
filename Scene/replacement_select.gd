@@ -152,7 +152,7 @@ func create_ui() -> void:
 	# Transparent input target over the bee medallion already painted into
 	# the arena art. No extra altar card or drawn emblem is added.
 	altar = AltarSceneScript.new()
-	set_anchor_rect(altar, 0.385, 0.46, 0.635, 0.66)
+	set_anchor_rect(altar, 0.35, 0.445, 0.65, 0.665)
 	altar.character_dropped.connect(_on_altar_character_dropped)
 	add_child(altar)
 
