@@ -49,7 +49,7 @@ var instruction_label: Label
 var avatar_grid: GridContainer
 var detail_panel: PanelContainer
 var detail_content: VBoxContainer
-var altar: ReplacementAltarDrop
+var altar: PanelContainer
 var confirm_button: Button
 var skip_button: Button
 var status_label: Label
