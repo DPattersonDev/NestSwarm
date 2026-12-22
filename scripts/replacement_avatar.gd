@@ -16,7 +16,7 @@ var meta_label: Label
 func setup(data: CharacterData, index: int) -> void:
 	character_data = data
 	character_index = index
-	custom_minimum_size = Vector2(160, 240)
+	custom_minimum_size = Vector2(160, 220)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var column := VBoxContainer.new()
@@ -26,7 +26,7 @@ func setup(data: CharacterData, index: int) -> void:
 	add_child(column)
 
 	portrait = TextureRect.new()
-	portrait.custom_minimum_size = Vector2(150, 180)
+	portrait.custom_minimum_size = Vector2(150, 170)
 	portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	portrait.size_flags_vertical = Control.SIZE_FILL
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
