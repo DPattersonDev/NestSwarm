@@ -146,13 +146,13 @@ func create_ui() -> void:
 	avatar_grid.add_theme_constant_override("v_separation", 0)
 	avatar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	avatar_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	set_anchor_rect(avatar_grid, 0.025, 0.18, 0.735, 0.62)
+	set_anchor_rect(avatar_grid, 0.025, 0.18, 0.735, 0.56)
 	add_child(avatar_grid)
 
 	# Transparent input target over the bee medallion already painted into
 	# the arena art. No extra altar card or drawn emblem is added.
 	altar = AltarSceneScript.new()
-	set_anchor_rect(altar, 0.23, 0.64, 0.75, 0.86)
+	set_anchor_rect(altar, 0.23, 0.56, 0.75, 0.79)
 	altar.character_dropped.connect(_on_altar_character_dropped)
 	add_child(altar)
 
