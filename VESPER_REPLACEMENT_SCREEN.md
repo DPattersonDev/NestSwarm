@@ -13,13 +13,14 @@ The between-round replacement screen has been rebuilt around a Vesper hive altar
 - Skip and the shared between-round timer preserve the existing replacement flow.
 
 ## Test in Godot 4.4
-1. Fetch/pull this branch in GitHub Desktop.
-2. Open `project.godot` in Godot 4.4.
-3. Run the project and play through a round until the between-round replacement screen appears.
-4. Click a character to inspect stats, basic ability, signature ability, and earned upgrades.
-5. Drag the character avatar onto the Vesper altar and confirm the sacrifice.
-6. Inspect a replacement candidate, then recruit them.
-7. Repeat on a touch device to check drag/drop behavior and layout scaling.
+1. Fetch this branch in GitHub Desktop.
+2. In Godot, open `Scene/ReplacementScreenPreview.tscn` and press F6 to launch the screen immediately with a sample Raxen/Karnyx/Scyrix/Aurex team and a couple of Aurex upgrades. This only seeds in-memory preview state.
+3. To test the real game flow, run the main scene and play through a round until the between-round replacement screen appears.
+4. Open `project.godot` in Godot 4.4.
+5. Click a character to inspect stats, basic ability, signature ability, and earned upgrades.
+6. Drag the character avatar onto the Vesper altar and confirm the sacrifice.
+7. Inspect a replacement candidate, then recruit them.
+8. Repeat on a touch device to check drag/drop behavior and layout scaling.
 
 To run the automated smoke test:
 
