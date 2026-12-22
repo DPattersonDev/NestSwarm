@@ -131,8 +131,8 @@ func create_ui() -> void:
 	set_anchor_rect(instruction_label, 0.16, 0.105, 0.84, 0.145)
 	add_child(instruction_label)
 
-	# The lineup sits across the lower-left/center of the arena, each
-	# character standing on an individual low-profile pedestal.
+	# Four full-body characters sit across the arena foreground on individual
+	# pedestals, leaving the central platform clear as the drag destination.
 	status_label = Label.new()
 	status_label.text = "YOUR COLONY  •  CLICK TO INSPECT  •  DRAG TO THE CENTER"
 	status_label.add_theme_font_size_override("font_size", 13)
