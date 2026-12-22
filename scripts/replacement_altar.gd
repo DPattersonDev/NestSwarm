@@ -24,12 +24,14 @@ func _ready() -> void:
 
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 18)
 	add_child(row)
 
 	var emblem := Label.new()
 	emblem.text = "✿"
 	emblem.add_theme_font_size_override("font_size", 54)
+	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	emblem.add_theme_color_override("font_color", Color(1.0, 0.69, 0.2))
 	row.add_child(emblem)
 
@@ -40,6 +42,7 @@ func _ready() -> void:
 	title_label = Label.new()
 	title_label.text = "VESPER HIVE ALTAR"
 	title_label.add_theme_font_size_override("font_size", 23)
+	title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_label.add_theme_color_override("font_color", Color(1.0, 0.79, 0.39))
 	text_column.add_child(title_label)
 
@@ -47,6 +50,7 @@ func _ready() -> void:
 	hint_label.text = "DRAG A CHARACTER HERE TO OFFER THEM"
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_label.add_theme_font_size_override("font_size", 13)
+	hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hint_label.add_theme_color_override("font_color", Color(0.91, 0.84, 0.7))
 	text_column.add_child(hint_label)
 
