@@ -4,8 +4,8 @@ The replacement screen follows the approved expanded mockup: a full arena scene,
 
 ## Composition
 - Full-screen landscape Vesper arena artwork from `Art/Arenas/Vesper/vesper_arena_placeholder.png`. This is the wide arena asset, not the portrait combat-board texture.
-- Four full-body character portraits across the arena's left/center area. Each uses the real `CharacterData.battle_texture` PNG and stands on a small low-profile Vesper-style plinth.
-- The center bee medallion/platform is the sacrifice destination. The drop zone is transparent and only shows a subtle gold ring while dragging over it; no separate rectangular altar is drawn.
+- Four enlarged full-body character portraits across the arena's left/center foreground, each on an individual low-profile Vesper-style plinth. Each uses the real `CharacterData.battle_texture` PNG.
+- The arena background is vertically framed to bring its central bee medallion/platform into the lower foreground, matching the approved mockup. That platform is the sacrifice destination. The drop zone is transparent and only shows a subtle gold ring while dragging over it; no separate rectangular altar is drawn.
 - The selected character's real portrait, faction, class, current stats, basic ability, signature ability, traits, and earned upgrades appear in the right-side inspection panel.
 - Replacement title and round countdown remain at the top; Skip Replacement and Confirm Sacrifice remain along the bottom.
 
