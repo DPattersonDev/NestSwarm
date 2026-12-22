@@ -61,6 +61,7 @@ func _ready() -> void:
 
 	var text_column := VBoxContainer.new()
 	text_column.alignment = BoxContainer.ALIGNMENT_CENTER
+	text_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(text_column)
 
 	title_label = Label.new()
