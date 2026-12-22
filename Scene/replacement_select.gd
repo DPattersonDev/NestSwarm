@@ -137,7 +137,7 @@ func create_ui() -> void:
 	status_label.text = "YOUR COLONY  •  CLICK TO INSPECT  •  DRAG TO THE CENTER"
 	status_label.add_theme_font_size_override("font_size", 13)
 	status_label.add_theme_color_override("font_color", Color("#ffd078"))
-	set_anchor_rect(status_label, 0.035, 0.155, 0.72, 0.195)
+	set_anchor_rect(status_label, 0.035, 0.135, 0.72, 0.17)
 	add_child(status_label)
 
 	avatar_grid = GridContainer.new()
@@ -146,13 +146,13 @@ func create_ui() -> void:
 	avatar_grid.add_theme_constant_override("v_separation", 0)
 	avatar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	avatar_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	set_anchor_rect(avatar_grid, 0.025, 0.205, 0.735, 0.585)
+	set_anchor_rect(avatar_grid, 0.025, 0.17, 0.735, 0.46)
 	add_child(avatar_grid)
 
 	# Transparent input target over the bee medallion already painted into
 	# the arena art. No extra altar card or drawn emblem is added.
 	altar = AltarSceneScript.new()
-	set_anchor_rect(altar, 0.385, 0.455, 0.635, 0.685)
+	set_anchor_rect(altar, 0.385, 0.46, 0.635, 0.66)
 	altar.character_dropped.connect(_on_altar_character_dropped)
 	add_child(altar)
 
