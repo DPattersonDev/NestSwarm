@@ -94,7 +94,7 @@ func create_ui() -> void:
 	# central bee medallion is the sacrifice destination.
 	var background := TextureRect.new()
 	background.texture = preload("res://Art/Arenas/Vesper/vesper_arena_placeholder.png")
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	set_anchor_rect(background, -0.175, 0.0, 1.175, 1.35)
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -146,13 +146,13 @@ func create_ui() -> void:
 	avatar_grid.add_theme_constant_override("v_separation", 0)
 	avatar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	avatar_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	set_anchor_rect(avatar_grid, 0.025, 0.18, 0.735, 0.46)
+	set_anchor_rect(avatar_grid, 0.025, 0.18, 0.735, 0.62)
 	add_child(avatar_grid)
 
 	# Transparent input target over the bee medallion already painted into
 	# the arena art. No extra altar card or drawn emblem is added.
 	altar = AltarSceneScript.new()
-	set_anchor_rect(altar, 0.35, 0.445, 0.65, 0.665)
+	set_anchor_rect(altar, 0.23, 0.64, 0.75, 0.86)
 	altar.character_dropped.connect(_on_altar_character_dropped)
 	add_child(altar)
 
