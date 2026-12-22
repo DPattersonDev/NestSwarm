@@ -90,113 +90,86 @@ func create_full_roster() -> void:
 
 
 func create_ui() -> void:
-	# Use the existing arena artwork as the actual screen background.
+	# The landscape Vesper arena is the approved rite background. Its own
+	# central bee medallion is the sacrifice destination.
 	var background := TextureRect.new()
-	background.texture = preload("res://Art/Arenas/Vesper/vesper_hex_arena.png")
+	background.texture = preload("res://Art/Arenas/Vesper/vesper_arena_placeholder.png")
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	background.z_index = -10
 	add_child(background)
 
 	var shade := ColorRect.new()
-	shade.color = Color(0.025, 0.018, 0.012, 0.24)
+	shade.color = Color(0.025, 0.014, 0.005, 0.22)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shade.z_index = -9
 	add_child(shade)
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_bottom", 14)
-	add_child(margin)
-
-	var main := VBoxContainer.new()
-	main.add_theme_constant_override("separation", 8)
-	margin.add_child(main)
-
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 12)
-	main.add_child(header)
-
-	var emblem := Label.new()
-	emblem.text = "✿"
-	emblem.add_theme_font_size_override("font_size", 34)
-	emblem.add_theme_color_override("font_color", Color("#ffc34d"))
-	header.add_child(emblem)
-
+	# Header: title on the left, round timer on the right.
 	title_label = Label.new()
-	title_label.text = "REPLACEMENT"
-	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_label.add_theme_font_size_override("font_size", 30)
-	title_label.add_theme_color_override("font_color", Color("#ffe2a0"))
-	header.add_child(title_label)
+	title_label.text = "✦ VESPER  /  REPLACEMENT RITE"
+	title_label.add_theme_font_size_override("font_size", 28)
+	title_label.add_theme_color_override("font_color", Color("#ffe0a0"))
+	set_anchor_rect(title_label, 0.035, 0.025, 0.68, 0.095)
+	add_child(title_label)
 
 	timer_label = Label.new()
 	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	timer_label.add_theme_font_size_override("font_size", 20)
-	timer_label.add_theme_color_override("font_color", Color("#ffcf69"))
-	header.add_child(timer_label)
+	timer_label.add_theme_color_override("font_color", Color("#ffd078"))
+	set_anchor_rect(timer_label, 0.72, 0.03, 0.965, 0.09)
+	add_child(timer_label)
 
 	instruction_label = Label.new()
-	instruction_label.text = "Select a character to inspect their stats, then drag them from their pedestal to the central platform."
+	instruction_label.text = "Select a character to inspect their build. Drag their full-body avatar to the central bee emblem to offer them."
 	instruction_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	instruction_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	instruction_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	instruction_label.custom_minimum_size.y = 34
 	instruction_label.add_theme_font_size_override("font_size", 15)
-	instruction_label.add_theme_color_override("font_color", Color("#fff1d5"))
-	main.add_child(instruction_label)
+	instruction_label.add_theme_color_override("font_color", Color("#fff3dc"))
+	set_anchor_rect(instruction_label, 0.16, 0.105, 0.84, 0.16)
+	add_child(instruction_label)
 
-	var body := HBoxContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 18)
-	main.add_child(body)
-
-	var left_column := VBoxContainer.new()
-	left_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_column.add_theme_constant_override("separation", 8)
-	body.add_child(left_column)
-
+	# The lineup sits across the lower-left/center of the arena, each
+	# character standing on an individual low-profile pedestal.
 	status_label = Label.new()
-	status_label.text = "YOUR COLONY  •  SELECT A PEDESTAL  •  DRAG TO THE CENTER"
+	status_label.text = "YOUR COLONY  •  CLICK TO INSPECT  •  DRAG TO THE CENTER"
 	status_label.add_theme_font_size_override("font_size", 13)
 	status_label.add_theme_color_override("font_color", Color("#ffd078"))
-	left_column.add_child(status_label)
+	set_anchor_rect(status_label, 0.035, 0.545, 0.72, 0.585)
+	add_child(status_label)
 
 	avatar_grid = GridContainer.new()
 	avatar_grid.columns = 4
-	avatar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	avatar_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	avatar_grid.add_theme_constant_override("h_separation", 8)
 	avatar_grid.add_theme_constant_override("v_separation", 0)
-	left_column.add_child(avatar_grid)
+	avatar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	avatar_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	set_anchor_rect(avatar_grid, 0.025, 0.585, 0.735, 0.91)
+	add_child(avatar_grid)
 
-	# This is a transparent drop target positioned over the arena's own
-	# central bee platform. It deliberately draws no second altar graphic.
+	# Transparent input target over the bee medallion already painted into
+	# the arena art. No extra altar card or drawn emblem is added.
 	altar = AltarSceneScript.new()
-	altar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	set_anchor_rect(altar, 0.405, 0.365, 0.595, 0.585)
 	altar.character_dropped.connect(_on_altar_character_dropped)
-	left_column.add_child(altar)
+	add_child(altar)
 
+	# Inspection panel stays on the right, matching the approved mockup.
 	detail_panel = PanelContainer.new()
-	detail_panel.custom_minimum_size = Vector2(318, 0)
-	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var detail_style := StyleBoxFlat.new()
 	detail_style.bg_color = Color(0.025, 0.018, 0.025, 0.94)
 	detail_style.border_color = Color("#d99a36")
 	detail_style.set_border_width_all(2)
 	detail_style.set_corner_radius_all(10)
-	detail_style.content_margin_left = 14
-	detail_style.content_margin_right = 14
-	detail_style.content_margin_top = 12
-	detail_style.content_margin_bottom = 12
+	detail_style.content_margin_left = 13
+	detail_style.content_margin_right = 13
+	detail_style.content_margin_top = 11
+	detail_style.content_margin_bottom = 11
 	detail_panel.add_theme_stylebox_override("panel", detail_style)
-	body.add_child(detail_panel)
+	set_anchor_rect(detail_panel, 0.765, 0.19, 0.97, 0.855)
+	add_child(detail_panel)
 
 	var detail_scroll := ScrollContainer.new()
 	detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -209,25 +182,60 @@ func create_ui() -> void:
 	detail_scroll.add_child(detail_content)
 	show_empty_details()
 
+	# Actions sit centered along the bottom edge, clear of the character row.
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 18)
-	main.add_child(actions)
+	set_anchor_rect(actions, 0.30, 0.92, 0.70, 0.985)
+	add_child(actions)
 
 	skip_button = Button.new()
 	skip_button.text = "SKIP REPLACEMENT"
-	skip_button.custom_minimum_size = Vector2(220, 48)
+	skip_button.custom_minimum_size = Vector2(205, 46)
+	style_action_button(skip_button, false)
 	skip_button.pressed.connect(_on_skip_pressed)
 	actions.add_child(skip_button)
 
 	confirm_button = Button.new()
 	confirm_button.text = "CONFIRM SACRIFICE"
-	confirm_button.custom_minimum_size = Vector2(250, 48)
+	confirm_button.custom_minimum_size = Vector2(225, 46)
 	confirm_button.disabled = true
+	style_action_button(confirm_button, true)
 	confirm_button.pressed.connect(_on_confirm_pressed)
 	actions.add_child(confirm_button)
 
 	update_timer_display()
+
+
+func set_anchor_rect(control: Control, left: float, top: float, right: float, bottom: float) -> void:
+	control.anchor_left = left
+	control.anchor_top = top
+	control.anchor_right = right
+	control.anchor_bottom = bottom
+	control.offset_left = 0.0
+	control.offset_top = 0.0
+	control.offset_right = 0.0
+	control.offset_bottom = 0.0
+
+
+func style_action_button(button: Button, is_primary: bool) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#3b2510") if is_primary else Color("#171b22")
+	normal.border_color = Color("#f1b84f") if is_primary else Color("#8c6938")
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(5)
+	normal.content_margin_left = 12
+	normal.content_margin_right = 12
+	var hover := normal.duplicate()
+	hover.bg_color = Color("#624018") if is_primary else Color("#292b30")
+	var pressed := normal.duplicate()
+	pressed.bg_color = Color("#241706")
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_color_override("font_color", Color("#ffe5b2"))
+	button.add_theme_color_override("font_hover_color", Color("#fff3d8"))
+	button.add_theme_font_size_override("font_size", 14)
 
 
 func clear_avatar_grid() -> void:
