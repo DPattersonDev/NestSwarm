@@ -26,9 +26,9 @@ func setup(data: CharacterData, index: int) -> void:
 	add_child(column)
 
 	portrait = TextureRect.new()
-	portrait.custom_minimum_size = Vector2(150, 190)
+	portrait.custom_minimum_size = Vector2(150, 180)
 	portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	portrait.size_flags_vertical = Control.SIZE_FILL
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.texture = data.battle_texture
@@ -57,7 +57,7 @@ func _draw() -> void:
 	# Low, beveled stone-and-gold plinths echo the existing Vesper floor.
 	# The character art remains a separate transparent layer above each one.
 	var cx := size.x * 0.5
-	var cy := size.y - 20.0
+	var cy := size.y - 8.0
 	var top := PackedVector2Array()
 	var front := PackedVector2Array()
 	for i in range(6):
