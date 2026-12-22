@@ -1,24 +1,26 @@
-# Vesper replacement screen — approved layout implementation
+# Vesper replacement screen — approved layout
 
-This screen follows the user-approved expanded replacement mockup.
+The replacement screen follows the approved expanded mockup: a full arena scene, four full-body characters on individual pedestals, the central bee-marked floor platform as the offering target, and a right-side character inspection panel.
 
-## Visual composition
-- The existing `Art/Arenas/Vesper/vesper_hex_arena.png` is the full-screen background. The screen no longer paints a replacement blue hexagon background.
-- Four full-body characters appear in a horizontal lineup, each on an individual low-profile pedestal.
-- The existing central bee platform in the arena artwork is the sacrifice target. The transparent drop zone is positioned over that platform; no second altar panel is drawn.
-- A right-side inspection panel displays the selected character's actual faction/class, stats, basic ability, signature ability, and owned upgrades.
-- The round timer remains in the header; Skip Replacement and Confirm Sacrifice remain at the bottom.
-- Character portraits use the `battle_texture` assigned by each actual CharacterData resource.
+## Composition
+- Full-screen landscape Vesper arena artwork from `Art/Arenas/Vesper/vesper_arena_placeholder.png`. This is the wide arena asset, not the portrait combat-board texture.
+- Four full-body character portraits across the arena's left/center area. Each uses the real `CharacterData.battle_texture` PNG and stands on a small low-profile Vesper-style plinth.
+- The center bee medallion/platform is the sacrifice destination. The drop zone is transparent and only shows a subtle gold ring while dragging over it; no separate rectangular altar is drawn.
+- The selected character's real portrait, faction, class, current stats, basic ability, signature ability, traits, and earned upgrades appear in the right-side inspection panel.
+- Replacement title and round countdown remain at the top; Skip Replacement and Confirm Sacrifice remain along the bottom.
 
 ## Interaction
-- Clicking/tapping a pedestal selects the character and populates the inspection panel.
-- Dragging a full-body avatar to the central platform arms the sacrifice.
-- The player must still press Confirm Sacrifice.
-- Replacement candidates use the same avatar/pedestal presentation and can be inspected before recruitment.
+- Clicking/tapping a current-team character selects and inspects them.
+- Dragging their full-body avatar onto the central bee platform arms the sacrifice.
+- The player must press Confirm Sacrifice to proceed.
+- The replacement candidates use the same portrait/pedestal layout and inspection panel, but cannot be dragged to sacrifice again.
 
-## Test
-Open `Scene/ReplacementScreenPreview.tscn` in Godot 4.4 and press F6. Then run the headless smoke test:
+## Preview and validation
+Open `Scene/ReplacementScreenPreview.tscn` in Godot 4.4 and press F6. This seeds a sample team and sample Aurex upgrades in memory only.
+
+Run the smoke test:
 ```bash
 godot --headless --path . --script res://tests/replacement_screen_smoke.gd
 ```
-Godot runtime validation must be completed locally; the engine was not available while authoring this branch.
+
+The smoke test covers actual character texture references, ability data, upgrade-adjusted stats, click-versus-drag behavior, sacrifice confirmation, retirement, and replacement eligibility. Godot runtime validation must still be completed locally; the engine is not installed in the authoring environment.
