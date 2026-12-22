@@ -108,7 +108,7 @@ func create_ui() -> void:
 
 	# Header: title on the left, round timer on the right.
 	title_label = Label.new()
-	title_label.text = "✦ VESPER  /  REPLACEMENT RITE"
+	title_label.text = "REPLACEMENT"
 	title_label.add_theme_font_size_override("font_size", 28)
 	title_label.add_theme_color_override("font_color", Color("#ffe0a0"))
 	set_anchor_rect(title_label, 0.035, 0.025, 0.68, 0.095)
@@ -137,7 +137,7 @@ func create_ui() -> void:
 	status_label.text = "YOUR COLONY  •  CLICK TO INSPECT  •  DRAG TO THE CENTER"
 	status_label.add_theme_font_size_override("font_size", 13)
 	status_label.add_theme_color_override("font_color", Color("#ffd078"))
-	set_anchor_rect(status_label, 0.035, 0.545, 0.72, 0.585)
+	set_anchor_rect(status_label, 0.035, 0.155, 0.72, 0.195)
 	add_child(status_label)
 
 	avatar_grid = GridContainer.new()
@@ -146,13 +146,13 @@ func create_ui() -> void:
 	avatar_grid.add_theme_constant_override("v_separation", 0)
 	avatar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	avatar_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	set_anchor_rect(avatar_grid, 0.025, 0.585, 0.735, 0.91)
+	set_anchor_rect(avatar_grid, 0.025, 0.205, 0.735, 0.585)
 	add_child(avatar_grid)
 
 	# Transparent input target over the bee medallion already painted into
 	# the arena art. No extra altar card or drawn emblem is added.
 	altar = AltarSceneScript.new()
-	set_anchor_rect(altar, 0.405, 0.365, 0.595, 0.585)
+	set_anchor_rect(altar, 0.385, 0.455, 0.635, 0.685)
 	altar.character_dropped.connect(_on_altar_character_dropped)
 	add_child(altar)
 
@@ -168,7 +168,7 @@ func create_ui() -> void:
 	detail_style.content_margin_top = 11
 	detail_style.content_margin_bottom = 11
 	detail_panel.add_theme_stylebox_override("panel", detail_style)
-	set_anchor_rect(detail_panel, 0.765, 0.19, 0.97, 0.855)
+	set_anchor_rect(detail_panel, 0.765, 0.14, 0.97, 0.855)
 	add_child(detail_panel)
 
 	var detail_scroll := ScrollContainer.new()
@@ -186,7 +186,7 @@ func create_ui() -> void:
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 18)
-	set_anchor_rect(actions, 0.30, 0.92, 0.70, 0.985)
+	set_anchor_rect(actions, 0.30, 0.915, 0.70, 0.985)
 	add_child(actions)
 
 	skip_button = Button.new()
@@ -365,12 +365,39 @@ func show_character_details(data: CharacterData, show_owned: bool) -> void:
 	for child in detail_content.get_children():
 		child.queue_free()
 
+	var identity := HBoxContainer.new()
+	identity.add_theme_constant_override("separation", 10)
+	detail_content.add_child(identity)
+
+	var portrait := TextureRect.new()
+	portrait.custom_minimum_size = Vector2(88, 112)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.texture = data.battle_texture
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	identity.add_child(portrait)
+
+	var identity_text := VBoxContainer.new()
+	identity_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	identity_text.add_theme_constant_override("separation", 4)
+	identity.add_child(identity_text)
+
 	var name_label := Label.new()
 	name_label.text = data.character_name
-	name_label.add_theme_font_size_override("font_size", 23)
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.add_theme_font_size_override("font_size", 22)
 	name_label.add_theme_color_override("font_color", Color("#ffe0a0"))
-	detail_content.add_child(name_label)
-	add_detail_text("%s  •  %s" % [data.faction.to_upper(), data.class_role.to_upper()], 11)
+	identity_text.add_child(name_label)
+	var faction_label := Label.new()
+	faction_label.text = data.faction.to_upper()
+	faction_label.add_theme_font_size_override("font_size", 11)
+	faction_label.add_theme_color_override("font_color", Color("#f0d9ad"))
+	identity_text.add_child(faction_label)
+	var role_label := Label.new()
+	role_label.text = data.class_role.to_upper()
+	role_label.add_theme_font_size_override("font_size", 11)
+	role_label.add_theme_color_override("font_color", Color("#f0d9ad"))
+	identity_text.add_child(role_label)
 
 	add_detail_heading("CURRENT STATS")
 	var bonuses := get_character_stat_bonuses(data.character_name, show_owned)
@@ -380,6 +407,9 @@ func show_character_details(data: CharacterData, show_owned: bool) -> void:
 	var range_value := data.attack_range + float(bonuses.get("range_bonus", 0.0))
 	var cooldown := maxf(0.1, data.attack_cooldown - float(bonuses.get("cooldown_reduction", 0.0)))
 	add_detail_text("HP  %d     ATK  %d\nSPD  %.0f     RNG  %.0f\nCOOLDOWN  %.2fs" % [hp, attack, speed, range_value, cooldown], 13)
+
+	add_detail_heading("TRAITS")
+	add_detail_text("Faction: %s\nClass: %s" % [data.faction, data.class_role], 12)
 
 	var basic := UpgradeDatabase.get_basic_ability(data.basic_ability_id)
 	add_detail_heading("BASIC ABILITY")
