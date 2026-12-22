@@ -90,9 +90,13 @@ func run() -> void:
 
 	screen.queue_free()
 	await process_frame
-	state.selected_team = original_team
+	state.selected_team.clear()
+	for data in original_team:
+		state.selected_team.append(data)
 	state.character_upgrades = original_upgrades
-	state.retired_character_names = original_retired
+	state.retired_character_names.clear()
+	for name in original_retired:
+		state.retired_character_names.append(name)
 	state.between_round_time_left = original_time
 	state.between_round_phase_active = original_phase
 
