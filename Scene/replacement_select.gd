@@ -249,6 +249,7 @@ func populate_avatar_grid(characters: Array, can_drag: bool) -> void:
 	for i in range(characters.size()):
 		var avatar = AvatarSceneScript.new()
 		avatar.setup(characters[i], i)
+		avatar.can_drag = can_drag
 		avatar.selected.connect(_on_avatar_selected)
 		avatar_grid.add_child(avatar)
 		avatar_nodes.append(avatar)
