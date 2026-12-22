@@ -1,957 +1,478 @@
 extends Control
 
-const DraftCharacterCard = preload("res://scripts/draft_character_card.gd")
-
-
-# =========================================================
-# FULL CHARACTER ROSTER
-# =========================================================
-
-
-# =========================================================
-# VESPER
-# =========================================================
+const AvatarSceneScript = preload("res://scripts/replacement_avatar.gd")
+const AltarSceneScript = preload("res://scripts/replacement_altar.gd")
 
 var veyra = preload("res://Data/Veyra.tres")
 var zekrin = preload("res://Data/Zekrin.tres")
 var melora = preload("res://Data/Melora.tres")
 var tharos = preload("res://Data/Tharos.tres")
 var aurex = preload("res://Data/Aurex.tres")
-
-
-# =========================================================
-# ANTTALOPE
-# =========================================================
-
 var kaelor = preload("res://Data/Kaelor.tres")
 var syrra = preload("res://Data/Syrra.tres")
 var droven = preload("res://Data/Droven.tres")
 var nyxis = preload("res://Data/Nyxis.tres")
 var velkara = preload("res://Data/Velkara.tres")
-
-
-# =========================================================
-# LEPIDRA
-# =========================================================
-
 var lunara = preload("res://Data/Lunara.tres")
 var vorren = preload("res://Data/Vorren.tres")
 var noctren = preload("res://Data/Noctren.tres")
 var solvyr = preload("res://Data/Solvyr.tres")
 var mavros = preload("res://Data/Mavros.tres")
-
-
-# =========================================================
-# FORMICARA
-# =========================================================
-
 var karnyx = preload("res://Data/Karnyx.tres")
 var raxen = preload("res://Data/Raxen.tres")
 var vexira = preload("res://Data/Vexira.tres")
 var tarsik = preload("res://Data/Tarsik.tres")
 var myraxa = preload("res://Data/Myraxa.tres")
-
-
-# =========================================================
-# CARAPHEX
-# =========================================================
-
 var brontis = preload("res://Data/Brontis.tres")
 var kharvos = preload("res://Data/Kharvos.tres")
 var virex = preload("res://Data/Virex.tres")
 var ignivar = preload("res://Data/Ignivar.tres")
 var aurelia = preload("res://Data/Aurelia.tres")
-
-
-# =========================================================
-# SCOLYRA
-# =========================================================
-
 var mordrax = preload("res://Data/Mordrax.tres")
 var scyrix = preload("res://Data/Scyrix.tres")
 var nyzara = preload("res://Data/Nyzara.tres")
 var veltrix = preload("res://Data/Veltrix.tres")
 var thesira = preload("res://Data/Thesira.tres")
 
-
-# =========================================================
-# FULL ROSTER
-# =========================================================
-
 var full_roster: Array[CharacterData] = []
-
-
-# =========================================================
-# REPLACEMENT STATE
-# =========================================================
-
-var selected_sacrifice_index: int = -1
-
 var replacement_choices: Array[CharacterData] = []
-
+var selected_sacrifice_index: int = -1
+var pending_sacrifice_index: int = -1
+var selected_replacement_index: int = -1
 var sacrifice_confirmed: bool = false
-
 var timer_finished: bool = false
-
-
-# =========================================================
-# UI REFERENCES
-# =========================================================
+var replacement_stage: bool = false
 
 var title_label: Label
 var timer_label: Label
 var instruction_label: Label
-
-var character_container: HBoxContainer
-var action_container: HBoxContainer
-
-var skip_button: Button
+var avatar_grid: GridContainer
+var detail_panel: PanelContainer
+var detail_content: VBoxContainer
+var altar: ReplacementAltarDrop
 var confirm_button: Button
+var skip_button: Button
+var status_label: Label
+var avatar_nodes: Array = []
 
-
-# =========================================================
-# STARTUP
-# =========================================================
 
 func _ready() -> void:
-
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	create_full_roster()
-
 	create_ui()
-
 	show_sacrifice_choices()
+	queue_redraw()
 
 
-# =========================================================
-# PROCESS
-# =========================================================
+func _draw() -> void:
+	var rect := Rect2(Vector2.ZERO, size)
+	draw_rect(rect, Color("#111a29"), true)
+	var hex_w := 78.0
+	var hex_h := 68.0
+	var row := 0
+	for y in range(-1, int(size.y / hex_h) + 2):
+		var x_offset := 0.0 if row % 2 == 0 else hex_w * 0.5
+		for x in range(-1, int(size.x / hex_w) + 2):
+			var center := Vector2(x * hex_w + x_offset, y * hex_h)
+			var points := PackedVector2Array()
+			for p in range(6):
+				var angle := TAU * float(p) / 6.0
+				points.append(center + Vector2(cos(angle) * 35.0, sin(angle) * 30.0))
+			var closed := points.duplicate()
+			closed.append(points[0])
+			draw_polyline(closed, Color(0.95, 0.59, 0.19, 0.10), 1.2, true)
+		row += 1
 
-func _process(
-	_delta: float
-) -> void:
 
+func _process(_delta: float) -> void:
 	update_timer_display()
-
-
-	if timer_finished:
+	if timer_finished or GameState.between_round_time_left > 0.0:
 		return
-
-
-	if GameState.between_round_time_left > 0.0:
-		return
-
-
 	timer_finished = true
-
-
 	handle_timer_expired()
 
 
-# =========================================================
-# CREATE FULL ROSTER
-# =========================================================
-
 func create_full_roster() -> void:
-
 	full_roster = [
-
-		# Vesper
-		veyra,
-		zekrin,
-		melora,
-		tharos,
-		aurex,
-
-		# Anttalope
-		kaelor,
-		syrra,
-		droven,
-		nyxis,
-		velkara,
-
-		# Lepidra
-		lunara,
-		vorren,
-		noctren,
-		solvyr,
-		mavros,
-
-		# Formicara
-		karnyx,
-		raxen,
-		vexira,
-		tarsik,
-		myraxa,
-
-		# Caraphex
-		brontis,
-		kharvos,
-		virex,
-		ignivar,
-		aurelia,
-
-		# Scolyra
-		mordrax,
-		scyrix,
-		nyzara,
-		veltrix,
-		thesira
+		veyra, zekrin, melora, tharos, aurex,
+		kaelor, syrra, droven, nyxis, velkara,
+		lunara, vorren, noctren, solvyr, mavros,
+		karnyx, raxen, vexira, tarsik, myraxa,
+		brontis, kharvos, virex, ignivar, aurelia,
+		mordrax, scyrix, nyzara, veltrix, thesira
 	]
 
 
-# =========================================================
-# CREATE UI
-# =========================================================
-
 func create_ui() -> void:
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	add_child(margin)
 
-	var main_container = VBoxContainer.new()
+	var main := VBoxContainer.new()
+	main.add_theme_constant_override("separation", 10)
+	margin.add_child(main)
 
-	add_child(
-		main_container
-	)
+	var header := HBoxContainer.new()
+	header.alignment = BoxContainer.ALIGNMENT_CENTER
+	main.add_child(header)
 
-
-	main_container.position = Vector2(
-		120,
-		45
-	)
-
-
-	main_container.size = Vector2(
-		900,
-		560
-	)
-
-
-	# =====================================================
-	# TITLE
-	# =====================================================
+	var emblem := Label.new()
+	emblem.text = "✦"
+	emblem.add_theme_font_size_override("font_size", 32)
+	emblem.add_theme_color_override("font_color", Color("#f5b84e"))
+	header.add_child(emblem)
 
 	title_label = Label.new()
-
-
-	title_label.text = (
-		"PREPARE FOR ROUND "
-		+ str(
-			GameState.get_next_round_number()
-		)
-	)
-
-
-	title_label.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-
-
-	title_label.add_theme_font_size_override(
-		"font_size",
-		30
-	)
-
-
-	main_container.add_child(
-		title_label
-	)
-
-
-	# =====================================================
-	# TIMER
-	# =====================================================
+	title_label.text = "VESPER  /  REPLACEMENT RITE"
+	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_label.add_theme_font_size_override("font_size", 28)
+	title_label.add_theme_color_override("font_color", Color("#ffe0a0"))
+	header.add_child(title_label)
 
 	timer_label = Label.new()
-
-
-	timer_label.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-
-
-	timer_label.add_theme_font_size_override(
-		"font_size",
-		24
-	)
-
-
-	main_container.add_child(
-		timer_label
-	)
-
-
-	# =====================================================
-	# INSTRUCTIONS
-	# =====================================================
+	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	timer_label.add_theme_font_size_override("font_size", 20)
+	timer_label.add_theme_color_override("font_color", Color("#f4c36a"))
+	header.add_child(timer_label)
 
 	instruction_label = Label.new()
+	instruction_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	instruction_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	instruction_label.custom_minimum_size.y = 38
+	instruction_label.add_theme_font_size_override("font_size", 15)
+	instruction_label.add_theme_color_override("font_color", Color("#e5e1d7"))
+	main.add_child(instruction_label)
 
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 16)
+	main.add_child(body)
 
-	instruction_label.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
+	var left_column := VBoxContainer.new()
+	left_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_column.add_theme_constant_override("separation", 12)
+	body.add_child(left_column)
 
+	status_label = Label.new()
+	status_label.text = "YOUR COLONY  •  SELECT TO INSPECT, DRAG TO OFFER"
+	status_label.add_theme_font_size_override("font_size", 13)
+	status_label.add_theme_color_override("font_color", Color("#f1bd61"))
+	left_column.add_child(status_label)
 
-	instruction_label.autowrap_mode = (
-		TextServer.AUTOWRAP_WORD_SMART
-	)
+	avatar_grid = GridContainer.new()
+	avatar_grid.columns = 4
+	avatar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	avatar_grid.add_theme_constant_override("h_separation", 10)
+	avatar_grid.add_theme_constant_override("v_separation", 8)
+	left_column.add_child(avatar_grid)
 
+	altar = AltarSceneScript.new()
+	altar.character_dropped.connect(_on_altar_character_dropped)
+	left_column.add_child(altar)
 
-	instruction_label.custom_minimum_size = Vector2(
-		850,
-		60
-	)
+	detail_panel = PanelContainer.new()
+	detail_panel.custom_minimum_size = Vector2(286, 0)
+	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var detail_style := StyleBoxFlat.new()
+	detail_style.bg_color = Color(0.035, 0.052, 0.085, 0.97)
+	detail_style.border_color = Color("#a97532")
+	detail_style.set_border_width_all(2)
+	detail_style.set_corner_radius_all(10)
+	detail_style.content_margin_left = 14
+	detail_style.content_margin_right = 14
+	detail_style.content_margin_top = 12
+	detail_style.content_margin_bottom = 12
+	detail_panel.add_theme_stylebox_override("panel", detail_style)
+	body.add_child(detail_panel)
 
+	detail_content = VBoxContainer.new()
+	detail_content.add_theme_constant_override("separation", 7)
+	detail_panel.add_child(detail_content)
+	show_empty_details()
 
-	instruction_label.add_theme_font_size_override(
-		"font_size",
-		17
-	)
-
-
-	main_container.add_child(
-		instruction_label
-	)
-
-
-	# =====================================================
-	# CHARACTER CHOICES
-	# =====================================================
-
-	character_container = HBoxContainer.new()
-
-
-	character_container.alignment = (
-		BoxContainer.ALIGNMENT_CENTER
-	)
-
-
-	main_container.add_child(
-		character_container
-	)
-
-
-	# =====================================================
-	# ACTION BUTTONS
-	# =====================================================
-
-	action_container = HBoxContainer.new()
-
-
-	action_container.alignment = (
-		BoxContainer.ALIGNMENT_CENTER
-	)
-
-
-	main_container.add_child(
-		action_container
-	)
-
-
-	# =====================================================
-	# SKIP BUTTON
-	# =====================================================
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 14)
+	main.add_child(actions)
 
 	skip_button = Button.new()
-
-
-	skip_button.text = (
-		"SKIP REPLACEMENT"
-	)
-
-
-	skip_button.custom_minimum_size = Vector2(
-		250,
-		60
-	)
-
-
-	skip_button.pressed.connect(
-		_on_skip_pressed
-	)
-
-
-	action_container.add_child(
-		skip_button
-	)
-
-
-	# =====================================================
-	# CONFIRM BUTTON
-	# =====================================================
+	skip_button.text = "SKIP REPLACEMENT"
+	skip_button.custom_minimum_size = Vector2(210, 46)
+	skip_button.pressed.connect(_on_skip_pressed)
+	actions.add_child(skip_button)
 
 	confirm_button = Button.new()
-
-
-	confirm_button.text = (
-		"CONFIRM SACRIFICE"
-	)
-
-
-	confirm_button.custom_minimum_size = Vector2(
-		250,
-		60
-	)
-
-
+	confirm_button.text = "CONFIRM SACRIFICE"
+	confirm_button.custom_minimum_size = Vector2(230, 46)
 	confirm_button.disabled = true
-
-
-	confirm_button.pressed.connect(
-		_on_confirm_sacrifice_pressed
-	)
-
-
-	action_container.add_child(
-		confirm_button
-	)
-
+	confirm_button.pressed.connect(_on_confirm_pressed)
+	actions.add_child(confirm_button)
 
 	update_timer_display()
 
 
-# =========================================================
-# CLEAR CHARACTER BUTTONS
-# =========================================================
-
-func clear_character_buttons() -> void:
-
-	for child in character_container.get_children():
-
+func clear_avatar_grid() -> void:
+	for child in avatar_grid.get_children():
 		child.queue_free()
+	avatar_nodes.clear()
 
 
-# =========================================================
-# SHOW SACRIFICE CHOICES
-# =========================================================
+func populate_avatar_grid(characters: Array, can_drag: bool) -> void:
+	clear_avatar_grid()
+	for i in range(characters.size()):
+		var avatar = AvatarSceneScript.new()
+		avatar.setup(characters[i], i)
+		avatar.selected.connect(_on_avatar_selected)
+		avatar_grid.add_child(avatar)
+		avatar_nodes.append(avatar)
+		if not can_drag:
+			avatar.mouse_filter = Control.MOUSE_FILTER_STOP
+
 
 func show_sacrifice_choices() -> void:
-
-	clear_character_buttons()
-
-
-	instruction_label.text = (
-		"Replace one character or skip. "
-		+ "Once you confirm a sacrifice, "
-		+ "that character is permanently removed "
-		+ "from your team for this match."
-	)
-
-
-	for i in range(
-		GameState.selected_team.size()
-	):
-
-		var character = (
-			GameState.selected_team[i]
-		)
+	replacement_stage = false
+	populate_avatar_grid(GameState.selected_team, true)
+	instruction_label.text = "Select a character to inspect their current build. Drag their full-body avatar onto the Vesper altar to offer them."
+	status_label.text = "YOUR COLONY  •  CLICK TO INSPECT  •  DRAG TO THE ALTAR"
+	altar.visible = true
+	altar.reset_drop_state()
+	confirm_button.text = "CONFIRM SACRIFICE"
+	confirm_button.disabled = true
+	skip_button.disabled = false
+	pending_sacrifice_index = -1
+	selected_sacrifice_index = -1
+	selected_replacement_index = -1
+	if GameState.selected_team.size() > 0:
+		_on_avatar_selected(0)
+	else:
+		show_empty_details()
 
 
-		var button = DraftCharacterCard.new()
-
-		button.setup(character, Vector2(205, 240))
-
-
-		button.pressed.connect(
-			_on_sacrifice_character_pressed.bind(
-				i
-			)
-		)
-
-
-		character_container.add_child(
-			button
-		)
-
-
-# =========================================================
-# CHARACTER TEXT
-# =========================================================
-
-func create_character_text(
-	character: CharacterData
-) -> String:
-
-	return (
-		character.character_name
-		+ "\n"
-		+ character.faction
-		+ "\n"
-		+ character.class_role
-		+ "\n\n"
-		+ "HP: "
-		+ str(character.max_health)
-		+ "\n"
-		+ "ATK: "
-		+ str(character.damage)
-		+ "\n"
-		+ "CD: "
-		+ "%.2f" % character.attack_cooldown
-		+ "s"
-	)
+func show_replacement_choices() -> void:
+	replacement_stage = true
+	populate_avatar_grid(replacement_choices, false)
+	instruction_label.text = "The offering is complete. Inspect the candidates and choose a new member for your colony."
+	status_label.text = "AVAILABLE RECRUITS  •  SELECT ONE TO INSPECT"
+	altar.visible = false
+	confirm_button.text = "RECRUIT REPLACEMENT"
+	confirm_button.disabled = true
+	skip_button.disabled = true
+	selected_replacement_index = -1
+	if replacement_choices.size() > 0:
+		_on_avatar_selected(0)
+	else:
+		show_empty_details()
 
 
-# =========================================================
-# SELECT SACRIFICE
-# =========================================================
-
-func _on_sacrifice_character_pressed(
-	index: int
-) -> void:
-
-	if sacrifice_confirmed:
+func _on_avatar_selected(index: int) -> void:
+	if replacement_stage:
+		if index < 0 or index >= replacement_choices.size():
+			return
+		selected_replacement_index = index
+		for i in range(avatar_nodes.size()):
+			avatar_nodes[i].set_selected(i == index)
+		confirm_button.disabled = false
+		show_character_details(replacement_choices[index], false)
 		return
 
-
-	if index < 0:
+	if index < 0 or index >= GameState.selected_team.size():
 		return
+	if pending_sacrifice_index != -1 and pending_sacrifice_index != index:
+		pending_sacrifice_index = -1
+		selected_sacrifice_index = -1
+		confirm_button.disabled = true
+		altar.reset_drop_state()
+	selected_sacrifice_index = index
+	for i in range(avatar_nodes.size()):
+		avatar_nodes[i].set_selected(i == index)
+	show_character_details(GameState.selected_team[index], true)
 
 
-	if index >= GameState.selected_team.size():
+func _on_altar_character_dropped(index: int) -> void:
+	if sacrifice_confirmed or replacement_stage:
 		return
-
-
-	selected_sacrifice_index = (
-		index
-	)
-
-	# Highlight the chosen card without replacing its portrait or stats.
-	for i in range(character_container.get_child_count()):
-		var card = character_container.get_child(i)
-		if card.has_method("set_card_selected"):
-			card.call("set_card_selected", i == index)
-
-	var character = (
-		GameState.selected_team[
-			index
-		]
-	)
-
-
-	instruction_label.text = (
-		character.character_name
-		+ " selected for replacement.\n"
-		+ "Press CONFIRM SACRIFICE to continue."
-	)
-
-
+	if index < 0 or index >= GameState.selected_team.size():
+		return
+	pending_sacrifice_index = index
+	selected_sacrifice_index = index
+	for i in range(avatar_nodes.size()):
+		avatar_nodes[i].set_selected(i == index)
 	confirm_button.disabled = false
+	show_character_details(GameState.selected_team[index], true)
+	instruction_label.text = "%s offered to the Vesper altar. Review their build, then confirm the sacrifice." % GameState.selected_team[index].character_name
 
 
-# =========================================================
-# CONFIRM SACRIFICE
-# =========================================================
+func show_empty_details() -> void:
+	for child in detail_content.get_children():
+		child.queue_free()
+	var label := Label.new()
+	label.text = "CHARACTER DETAILS"
+	label.add_theme_font_size_override("font_size", 19)
+	label.add_theme_color_override("font_color", Color("#f3c36c"))
+	detail_content.add_child(label)
+	var hint := Label.new()
+	hint.text = "Select a character to view their stats, abilities, and earned upgrades."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_content.add_child(hint)
 
-func _on_confirm_sacrifice_pressed() -> void:
 
-	if sacrifice_confirmed:
+func add_detail_heading(text_value: String) -> void:
+	var label := Label.new()
+	label.text = text_value
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", Color("#f0bd60"))
+	detail_content.add_child(label)
+
+
+func add_detail_text(text_value: String, font_size: int = 12) -> void:
+	var label := Label.new()
+	label.text = text_value
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", Color("#e4e4e7"))
+	detail_content.add_child(label)
+
+
+func show_character_details(data: CharacterData, show_owned: bool) -> void:
+	for child in detail_content.get_children():
+		child.queue_free()
+
+	var name_label := Label.new()
+	name_label.text = data.character_name
+	name_label.add_theme_font_size_override("font_size", 23)
+	name_label.add_theme_color_override("font_color", Color("#ffe0a0"))
+	detail_content.add_child(name_label)
+	add_detail_text("%s  •  %s" % [data.faction.to_upper(), data.class_role.to_upper()], 11)
+
+	add_detail_heading("CURRENT STATS")
+	var bonuses := get_character_stat_bonuses(data.character_name, show_owned)
+	var hp := data.max_health + int(bonuses.get("health_bonus", 0))
+	var attack := data.damage + int(bonuses.get("damage_bonus", 0))
+	var speed := data.move_speed + float(bonuses.get("move_speed_bonus", 0.0))
+	var range_value := data.attack_range + float(bonuses.get("range_bonus", 0.0))
+	var cooldown := maxf(0.1, data.attack_cooldown - float(bonuses.get("cooldown_reduction", 0.0)))
+	add_detail_text("HP  %d     ATK  %d\nSPD  %.0f     RNG  %.0f\nCOOLDOWN  %.2fs" % [hp, attack, speed, range_value, cooldown], 13)
+
+	var basic := UpgradeDatabase.get_basic_ability(data.basic_ability_id)
+	add_detail_heading("BASIC ABILITY")
+	if not basic.is_empty():
+		add_detail_text("%s\n%s" % [basic.get("name", "Basic Ability"), basic.get("description", "")])
+	else:
+		add_detail_text("No basic ability description is configured.")
+
+	var special := UpgradeDatabase.get_special(data.character_name)
+	add_detail_heading("SIGNATURE ABILITY")
+	if not special.is_empty():
+		add_detail_text("%s\n%s" % [special.get("name", "Signature Ability"), special.get("description", "")])
+	else:
+		add_detail_text("No signature ability is configured.")
+
+	if show_owned:
+		var owned: Array = GameState.character_upgrades.get(data.character_name, [])
+		add_detail_heading("EARNED UPGRADES  •  %d" % owned.size())
+		if owned.is_empty():
+			add_detail_text("No upgrades earned yet.")
+		else:
+			for upgrade in owned:
+				add_detail_text("• %s — %s" % [upgrade.get("name", "Upgrade"), upgrade.get("description", "")], 11)
+
+
+func get_character_stat_bonuses(character_name: String, include_owned: bool) -> Dictionary:
+	var result := {
+		"health_bonus": 0,
+		"damage_bonus": 0,
+		"move_speed_bonus": 0.0,
+		"range_bonus": 0.0,
+		"cooldown_reduction": 0.0
+	}
+	if not include_owned:
+		return result
+	for upgrade in GameState.character_upgrades.get(character_name, []):
+		result["health_bonus"] += int(upgrade.get("health_bonus", 0))
+		result["damage_bonus"] += int(upgrade.get("damage_bonus", 0))
+		result["move_speed_bonus"] += float(upgrade.get("move_speed_bonus", 0.0))
+		result["range_bonus"] += float(upgrade.get("range_bonus", 0.0))
+		result["cooldown_reduction"] += float(upgrade.get("cooldown_reduction", 0.0))
+	return result
+
+
+func _on_confirm_pressed() -> void:
+	if replacement_stage:
+		if selected_replacement_index < 0 or selected_replacement_index >= replacement_choices.size():
+			return
+		complete_replacement(replacement_choices[selected_replacement_index])
 		return
 
-
-	if selected_sacrifice_index < 0:
+	if sacrifice_confirmed or pending_sacrifice_index < 0:
 		return
-
-
-	if selected_sacrifice_index >= GameState.selected_team.size():
+	if pending_sacrifice_index >= GameState.selected_team.size():
 		return
-
 
 	sacrifice_confirmed = true
-
-
 	skip_button.disabled = true
-
 	confirm_button.disabled = true
-
-
-	var old_character = (
-		GameState.selected_team[
-			selected_sacrifice_index
-		]
-	)
-
-
-	var old_name: String = (
-		old_character.character_name
-	)
-
-
-	GameState.sacrificed_character_name = (
-		old_name
-	)
-
-
-	# =====================================================
-	# REMOVE OLD UPGRADES
-	# =====================================================
-
-	if GameState.character_upgrades.has(
-		old_name
-	):
-
-		GameState.character_upgrades.erase(
-			old_name
-		)
-
-
-	# =====================================================
-	# REMOVE OLD PLACEMENT
-	# =====================================================
-
-	if GameState.player_placements.has(
-		old_name
-	):
-
-		GameState.player_placements.erase(
-			old_name
-		)
-
-
-	# =====================================================
-	# RETIRE CHARACTER FOR MATCH
-	# =====================================================
-
-	if not GameState.retired_character_names.has(
-		old_name
-	):
-
-		GameState.retired_character_names.append(
-			old_name
-		)
-
-
+	var old_character: CharacterData = GameState.selected_team[pending_sacrifice_index]
+	var old_name: String = old_character.character_name
+	GameState.sacrificed_character_name = old_name
+	GameState.character_upgrades.erase(old_name)
+	GameState.player_placements.erase(old_name)
+	if not GameState.retired_character_names.has(old_name):
+		GameState.retired_character_names.append(old_name)
 	create_replacement_choices()
 
 
-# =========================================================
-# CREATE RANDOM REPLACEMENT CHOICES
-# =========================================================
-
 func create_replacement_choices() -> void:
-
 	replacement_choices.clear()
-
-
 	var available: Array[CharacterData] = []
-
-
 	for candidate in full_roster:
-
-		var candidate_name: String = (
-			candidate.character_name
-		)
-
-
-		# =================================================
-		# DO NOT OFFER CURRENT TEAM MEMBERS
-		# =================================================
-
-		var already_on_team: bool = false
-
-
+		var candidate_name := candidate.character_name
+		var already_on_team := false
 		for teammate in GameState.selected_team:
-
-			if (
-				teammate.character_name
-				== candidate_name
-			):
-
+			if teammate.character_name == candidate_name:
 				already_on_team = true
-
 				break
-
-
-		if already_on_team:
+		if already_on_team or GameState.retired_character_names.has(candidate_name):
 			continue
-
-
-		# =================================================
-		# DO NOT OFFER RETIRED CHARACTERS
-		# =================================================
-
-		if GameState.retired_character_names.has(
-			candidate_name
-		):
-
-			continue
-
-
-		available.append(
-			candidate
-		)
-
-
+		available.append(candidate)
 	available.shuffle()
-
-
-	var amount_to_offer: int = min(
-		4,
-		available.size()
-	)
-
-
-	for i in range(
-		amount_to_offer
-	):
-
-		replacement_choices.append(
-			available[i]
-		)
-
-
+	for i in range(min(4, available.size())):
+		replacement_choices.append(available[i])
 	show_replacement_choices()
 
 
-# =========================================================
-# SHOW REPLACEMENT CHOICES
-# =========================================================
-
-func show_replacement_choices() -> void:
-
-	clear_character_buttons()
-
-
-	instruction_label.text = (
-		"Sacrifice confirmed. "
-		+ "You cannot go back.\n"
-		+ "Choose one replacement."
-	)
-
-
-	for i in range(
-		replacement_choices.size()
-	):
-
-		var character = (
-			replacement_choices[i]
-		)
-
-
-		var button = DraftCharacterCard.new()
-
-		button.setup(character, Vector2(205, 240))
-
-
-		button.pressed.connect(
-			_on_replacement_pressed.bind(
-				i
-			)
-		)
-
-
-		character_container.add_child(
-			button
-		)
-
-
-# =========================================================
-# CHOOSE REPLACEMENT
-# =========================================================
-
-func _on_replacement_pressed(
-	index: int
-) -> void:
-
-	if not sacrifice_confirmed:
+func complete_replacement(replacement: CharacterData) -> void:
+	if selected_sacrifice_index < 0 or selected_sacrifice_index >= GameState.selected_team.size():
 		return
+	var old_name: String = GameState.sacrificed_character_name
+	GameState.selected_team[selected_sacrifice_index] = replacement
+	GameState.record_replacement(old_name, replacement.character_name)
+	get_tree().change_scene_to_file("res://Scene/UpgradeSelect.tscn")
 
-
-	if index < 0:
-		return
-
-
-	if index >= replacement_choices.size():
-		return
-
-
-	var replacement = (
-		replacement_choices[
-			index
-		]
-	)
-
-
-	complete_replacement(
-		replacement
-	)
-
-
-# =========================================================
-# COMPLETE REPLACEMENT
-# =========================================================
-
-func complete_replacement(
-	replacement: CharacterData
-) -> void:
-
-	if selected_sacrifice_index < 0:
-		return
-
-
-	if selected_sacrifice_index >= GameState.selected_team.size():
-		return
-
-
-	var old_name: String = (
-		GameState.sacrificed_character_name
-	)
-
-
-	# =====================================================
-	# REPLACE CHARACTER IN TEAM
-	# =====================================================
-
-	GameState.selected_team[
-		selected_sacrifice_index
-	] = replacement
-
-
-	# =====================================================
-	# RECORD REPLACEMENT
-	# =====================================================
-
-	GameState.record_replacement(
-		old_name,
-		replacement.character_name
-	)
-
-
-	print("====================")
-	print("CHARACTER REPLACED")
-	print("====================")
-
-
-	print(
-		old_name,
-		" -> ",
-		replacement.character_name
-	)
-
-
-	print(
-		replacement.character_name,
-		" receives ",
-		GameState.replacement_upgrade_picks_remaining,
-		" catch-up upgrade pick(s)."
-	)
-
-
-	print("====================")
-
-
-	go_to_upgrade_screen()
-
-
-# =========================================================
-# SKIP REPLACEMENT
-# =========================================================
 
 func _on_skip_pressed() -> void:
-
 	if sacrifice_confirmed:
 		return
+	get_tree().change_scene_to_file("res://Scene/UpgradeSelect.tscn")
 
-
-	print(
-		"Replacement skipped."
-	)
-
-
-	go_to_upgrade_screen()
-
-
-# =========================================================
-# TIMER EXPIRED
-# =========================================================
 
 func handle_timer_expired() -> void:
-
-	print(
-		"Between-round timer expired on replacement screen."
-	)
-
-
-	# =====================================================
-	# NO SACRIFICE CONFIRMED
-	# =====================================================
-	#
-	# Automatically skip replacement.
 	if not sacrifice_confirmed:
-
-		print(
-			"Auto-skipping replacement."
-		)
-
-
-		go_to_upgrade_screen()
-
+		get_tree().change_scene_to_file("res://Scene/UpgradeSelect.tscn")
 		return
-
-
-	# =====================================================
-	# SACRIFICE CONFIRMED
-	# =====================================================
-	#
-	# The player cannot back out after sacrifice.
-	# Choose one replacement automatically.
-	if replacement_choices.size() > 0:
-
-		var random_index: int = (
-			randi()
-			% replacement_choices.size()
-		)
-
-
-		var replacement = (
-			replacement_choices[
-				random_index
-			]
-		)
-
-
-		print(
-			"Automatically selected replacement: ",
-			replacement.character_name
-		)
-
-
-		complete_replacement(
-			replacement
-		)
-
+	if replacement_choices.is_empty():
 		return
+	var replacement_index := randi() % replacement_choices.size()
+	complete_replacement(replacement_choices[replacement_index])
 
-
-# =========================================================
-# GO TO UPGRADE SCREEN
-# =========================================================
-
-func go_to_upgrade_screen() -> void:
-
-	get_tree().change_scene_to_file(
-		"res://Scene/UpgradeSelect.tscn"
-	)
-
-
-# =========================================================
-# TIMER DISPLAY
-# =========================================================
 
 func update_timer_display() -> void:
-
 	if timer_label == null:
 		return
-
-
-	var seconds_left: int = (
-		int(
-			ceil(
-				GameState.between_round_time_left
-			)
-		)
-	)
-
-
-	timer_label.text = (
-		"TIME REMAINING: "
-		+ str(seconds_left)
-		+ "s"
-	)
+	var seconds_left := int(ceil(GameState.between_round_time_left))
+	timer_label.text = "ROUND %d  •  %ds REMAINING" % [GameState.get_next_round_number(), seconds_left]
