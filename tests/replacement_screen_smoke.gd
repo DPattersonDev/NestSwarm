@@ -57,6 +57,8 @@ func run() -> void:
 	screen._on_avatar_selected(3)
 	var details: String = text_in(screen.detail_content)
 	check(details.contains("Aurex"), "Inspection panel must show selected character")
+	check(details.contains("TRAITS"), "Inspection panel must include character traits")
+	check(screen.detail_panel.get_child_count() == 1, "Inspection panel must contain its scrollable detail view")
 	check(details.contains("Golden Barrage"), "Inspection panel must show actual signature ability")
 	check(details.contains("Needle Line"), "Inspection panel must show actual basic ability")
 	check(details.contains("HP  230"), "Inspection panel must include owned health upgrades")
@@ -77,6 +79,7 @@ func run() -> void:
 	check(not state.character_upgrades.has("Aurex"), "Sacrifice must remove old character upgrades")
 	check(screen.replacement_choices.size() == 4, "Four eligible replacements should be offered")
 	check(screen.avatar_nodes.size() == 4, "Replacement candidates should use the same avatar layout")
+	check(not screen.avatar_nodes[0].can_drag, "Replacement candidates must not be draggable for sacrifice")
 	for candidate in screen.replacement_choices:
 		check(candidate.character_name != "Aurex", "Retired character cannot be offered again")
 		check(candidate.battle_texture != null, "%s replacement art must be assigned" % candidate.character_name)
