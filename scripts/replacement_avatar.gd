@@ -6,6 +6,7 @@ signal selected(index: int)
 var character_data: CharacterData
 var character_index: int = -1
 var is_selected: bool = false
+var can_drag: bool = true
 
 var portrait: TextureRect
 var name_label: Label
@@ -15,7 +16,7 @@ var meta_label: Label
 func setup(data: CharacterData, index: int) -> void:
 	character_data = data
 	character_index = index
-	custom_minimum_size = Vector2(170, 310)
+	custom_minimum_size = Vector2(160, 240)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var column := VBoxContainer.new()
@@ -25,7 +26,7 @@ func setup(data: CharacterData, index: int) -> void:
 	add_child(column)
 
 	portrait = TextureRect.new()
-	portrait.custom_minimum_size = Vector2(166, 238)
+	portrait.custom_minimum_size = Vector2(150, 190)
 	portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -37,38 +38,41 @@ func setup(data: CharacterData, index: int) -> void:
 	name_label = Label.new()
 	name_label.text = data.character_name
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.add_theme_font_size_override("font_size", 18)
+	name_label.add_theme_font_size_override("font_size", 17)
 	name_label.add_theme_color_override("font_color", Color("#fff0d0"))
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(name_label)
 
 	meta_label = Label.new()
-	meta_label.text = "%s  •  %s" % [data.faction.to_upper(), data.class_role.to_upper()]
+	meta_label.text = "%s  •  %s" % [data.faction, data.class_role]
 	meta_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	meta_label.add_theme_font_size_override("font_size", 10)
-	meta_label.add_theme_color_override("font_color", Color("#ead8b7"))
+	meta_label.add_theme_color_override("font_color", Color("#f0d9ad"))
 	meta_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(meta_label)
 	set_selected(false)
 
 
 func _draw() -> void:
-	# Individual low-profile pedestals under each full-body character.
-	var center_x := size.x * 0.5
-	var center_y := size.y - 45.0
-	var shadow := PackedVector2Array()
+	# Low, beveled stone-and-gold plinths echo the existing Vesper floor.
+	# The character art remains a separate transparent layer above each one.
+	var cx := size.x * 0.5
+	var cy := size.y - 20.0
 	var top := PackedVector2Array()
-	for i in range(32):
-		var angle := TAU * float(i) / 32.0
-		shadow.append(Vector2(center_x + cos(angle) * 82.0, center_y + 17.0 + sin(angle) * 14.0))
-		top.append(Vector2(center_x + cos(angle) * 78.0, center_y + sin(angle) * 12.0))
-	draw_colored_polygon(shadow, Color(0.025, 0.018, 0.012, 0.9))
-	draw_colored_polygon(top, Color("#5b3b1b"))
+	var front := PackedVector2Array()
+	for i in range(6):
+		var angle := TAU * float(i) / 6.0 - PI / 6.0
+		var point := Vector2(cx + cos(angle) * 58.0, cy + sin(angle) * 10.0)
+		top.append(point)
+		front.append(point + Vector2(0.0, 8.0))
+	var side := PackedVector2Array([top[5], top[0], top[1], front[1], front[0], front[5]])
+	draw_colored_polygon(side, Color("#4a2d12"))
+	draw_colored_polygon(top, Color("#9b6a2d"))
 	var outline := top.duplicate()
 	outline.append(top[0])
-	draw_polyline(outline, Color("#ffc45b") if is_selected else Color("#bd873c"), 2.5 if is_selected else 1.5, true)
+	draw_polyline(outline, Color("#ffd078") if is_selected else Color("#c08a3d"), 2.5 if is_selected else 1.5, true)
 	if is_selected:
-		draw_arc(Vector2(center_x, center_y), 88.0, PI, TAU, 32, Color(1.0, 0.73, 0.28, 0.85), 2.0, true)
+		draw_arc(Vector2(cx, cy), 66.0, PI, TAU, 36, Color(1.0, 0.77, 0.34, 0.9), 2.0, true)
 
 
 func set_selected(value: bool) -> void:
@@ -86,7 +90,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _get_drag_data(_at_position: Vector2) -> Variant:
-	if character_data == null:
+	if character_data == null or not can_drag:
 		return null
 	var preview := TextureRect.new()
 	preview.texture = character_data.battle_texture
