@@ -38,7 +38,7 @@ func run() -> void:
 			{"id": "up_armored", "name": "Up-Armored", "description": "+100 Maximum Health", "health_bonus": 100}
 		]
 	}
-	state.retired_character_names = []
+	state.retired_character_names.clear()
 	state.between_round_time_left = 53.0
 	state.between_round_phase_active = true
 
