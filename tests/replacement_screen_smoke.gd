@@ -29,12 +29,9 @@ func run() -> void:
 	var original_time: float = state.between_round_time_left
 	var original_phase: bool = state.between_round_phase_active
 
-	state.selected_team = [
-		load("res://Data/Raxen.tres"),
-		load("res://Data/Karnyx.tres"),
-		load("res://Data/Scyrix.tres"),
-		load("res://Data/Aurex.tres")
-	]
+	state.selected_team.clear()
+	for character_name in ["Raxen", "Karnyx", "Scyrix", "Aurex"]:
+		state.selected_team.append(load("res://Data/" + character_name + ".tres"))
 	state.character_upgrades = {
 		"Aurex": [
 			{"id": "kinetic_overcharge", "name": "Kinetic Overcharge", "description": "+8 Damage", "damage_bonus": 8},
