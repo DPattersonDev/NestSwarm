@@ -66,23 +66,8 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	var rect := Rect2(Vector2.ZERO, size)
-	draw_rect(rect, Color("#111a29"), true)
-	var hex_w := 78.0
-	var hex_h := 68.0
-	var row := 0
-	for y in range(-1, int(size.y / hex_h) + 2):
-		var x_offset := 0.0 if row % 2 == 0 else hex_w * 0.5
-		for x in range(-1, int(size.x / hex_w) + 2):
-			var center := Vector2(x * hex_w + x_offset, y * hex_h)
-			var points := PackedVector2Array()
-			for p in range(6):
-				var angle := TAU * float(p) / 6.0
-				points.append(center + Vector2(cos(angle) * 35.0, sin(angle) * 30.0))
-			var closed := points.duplicate()
-			closed.append(points[0])
-			draw_polyline(closed, Color(0.95, 0.59, 0.19, 0.10), 1.2, true)
-		row += 1
+	# The approved Vesper arena image is the background; do not draw a substitute.
+	pass
 
 
 func _process(_delta: float) -> void:
@@ -105,83 +90,105 @@ func create_full_roster() -> void:
 
 
 func create_ui() -> void:
+	# Use the existing arena artwork as the actual screen background.
+	var background := TextureRect.new()
+	background.texture = preload("res://Art/Arenas/Vesper/vesper_hex_arena.png")
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	background.z_index = -10
+	add_child(background)
+
+	var shade := ColorRect.new()
+	shade.color = Color(0.025, 0.018, 0.012, 0.24)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.z_index = -9
+	add_child(shade)
+
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 24)
 	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 16)
-	margin.add_theme_constant_override("margin_bottom", 16)
+	margin.add_theme_constant_override("margin_top", 14)
+	margin.add_theme_constant_override("margin_bottom", 14)
 	add_child(margin)
 
 	var main := VBoxContainer.new()
-	main.add_theme_constant_override("separation", 10)
+	main.add_theme_constant_override("separation", 8)
 	margin.add_child(main)
 
 	var header := HBoxContainer.new()
-	header.alignment = BoxContainer.ALIGNMENT_CENTER
+	header.add_theme_constant_override("separation", 12)
 	main.add_child(header)
 
 	var emblem := Label.new()
-	emblem.text = "✦"
-	emblem.add_theme_font_size_override("font_size", 32)
-	emblem.add_theme_color_override("font_color", Color("#f5b84e"))
+	emblem.text = "✿"
+	emblem.add_theme_font_size_override("font_size", 34)
+	emblem.add_theme_color_override("font_color", Color("#ffc34d"))
 	header.add_child(emblem)
 
 	title_label = Label.new()
-	title_label.text = "VESPER  /  REPLACEMENT RITE"
+	title_label.text = "REPLACEMENT"
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_label.add_theme_font_size_override("font_size", 28)
-	title_label.add_theme_color_override("font_color", Color("#ffe0a0"))
+	title_label.add_theme_font_size_override("font_size", 30)
+	title_label.add_theme_color_override("font_color", Color("#ffe2a0"))
 	header.add_child(title_label)
 
 	timer_label = Label.new()
 	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	timer_label.add_theme_font_size_override("font_size", 20)
-	timer_label.add_theme_color_override("font_color", Color("#f4c36a"))
+	timer_label.add_theme_color_override("font_color", Color("#ffcf69"))
 	header.add_child(timer_label)
 
 	instruction_label = Label.new()
+	instruction_label.text = "Select a character to inspect their stats, then drag them from their pedestal to the central platform."
 	instruction_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	instruction_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	instruction_label.custom_minimum_size.y = 38
+	instruction_label.custom_minimum_size.y = 34
 	instruction_label.add_theme_font_size_override("font_size", 15)
-	instruction_label.add_theme_color_override("font_color", Color("#e5e1d7"))
+	instruction_label.add_theme_color_override("font_color", Color("#fff1d5"))
 	main.add_child(instruction_label)
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 16)
+	body.add_theme_constant_override("separation", 18)
 	main.add_child(body)
 
 	var left_column := VBoxContainer.new()
 	left_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_column.add_theme_constant_override("separation", 12)
+	left_column.add_theme_constant_override("separation", 8)
 	body.add_child(left_column)
 
 	status_label = Label.new()
-	status_label.text = "YOUR COLONY  •  SELECT TO INSPECT, DRAG TO OFFER"
+	status_label.text = "YOUR COLONY  •  SELECT A PEDESTAL  •  DRAG TO THE CENTER"
 	status_label.add_theme_font_size_override("font_size", 13)
-	status_label.add_theme_color_override("font_color", Color("#f1bd61"))
+	status_label.add_theme_color_override("font_color", Color("#ffd078"))
 	left_column.add_child(status_label)
 
 	avatar_grid = GridContainer.new()
 	avatar_grid.columns = 4
 	avatar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	avatar_grid.add_theme_constant_override("h_separation", 10)
-	avatar_grid.add_theme_constant_override("v_separation", 8)
+	avatar_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	avatar_grid.add_theme_constant_override("h_separation", 8)
+	avatar_grid.add_theme_constant_override("v_separation", 0)
 	left_column.add_child(avatar_grid)
 
+	# This is a transparent drop target positioned over the arena's own
+	# central bee platform. It deliberately draws no second altar graphic.
 	altar = AltarSceneScript.new()
+	altar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	altar.character_dropped.connect(_on_altar_character_dropped)
 	left_column.add_child(altar)
 
 	detail_panel = PanelContainer.new()
-	detail_panel.custom_minimum_size = Vector2(286, 0)
+	detail_panel.custom_minimum_size = Vector2(318, 0)
 	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var detail_style := StyleBoxFlat.new()
-	detail_style.bg_color = Color(0.035, 0.052, 0.085, 0.97)
-	detail_style.border_color = Color("#a97532")
+	detail_style.bg_color = Color(0.025, 0.018, 0.025, 0.94)
+	detail_style.border_color = Color("#d99a36")
 	detail_style.set_border_width_all(2)
 	detail_style.set_corner_radius_all(10)
 	detail_style.content_margin_left = 14
@@ -204,18 +211,18 @@ func create_ui() -> void:
 
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("separation", 14)
+	actions.add_theme_constant_override("separation", 18)
 	main.add_child(actions)
 
 	skip_button = Button.new()
 	skip_button.text = "SKIP REPLACEMENT"
-	skip_button.custom_minimum_size = Vector2(210, 46)
+	skip_button.custom_minimum_size = Vector2(220, 48)
 	skip_button.pressed.connect(_on_skip_pressed)
 	actions.add_child(skip_button)
 
 	confirm_button = Button.new()
 	confirm_button.text = "CONFIRM SACRIFICE"
-	confirm_button.custom_minimum_size = Vector2(230, 46)
+	confirm_button.custom_minimum_size = Vector2(250, 48)
 	confirm_button.disabled = true
 	confirm_button.pressed.connect(_on_confirm_pressed)
 	actions.add_child(confirm_button)
@@ -245,7 +252,7 @@ func show_sacrifice_choices() -> void:
 	replacement_stage = false
 	populate_avatar_grid(GameState.selected_team, true)
 	instruction_label.text = "Select a character to inspect their current build. Drag their full-body avatar onto the Vesper altar to offer them."
-	status_label.text = "YOUR COLONY  •  CLICK TO INSPECT  •  DRAG TO THE ALTAR"
+	status_label.text = "YOUR COLONY  •  SELECT A PEDESTAL  •  DRAG TO THE CENTER"
 	altar.visible = true
 	altar.reset_drop_state()
 	confirm_button.text = "CONFIRM SACRIFICE"
