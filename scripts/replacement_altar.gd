@@ -8,6 +8,26 @@ var hint_label: Label
 var active_drop: bool = false
 
 
+func _draw() -> void:
+	# Layered, low-profile honeycomb dais: the altar reads as part of the
+	# battlefield floor rather than a separate fantasy temple prop.
+	var center := size * 0.5
+	var outer := PackedVector2Array()
+	var inner := PackedVector2Array()
+	for i in range(6):
+		var angle := TAU * float(i) / 6.0 - PI / 6.0
+		outer.append(center + Vector2(cos(angle) * 210.0, sin(angle) * 47.0))
+		inner.append(center + Vector2(cos(angle) * 176.0, sin(angle) * 34.0))
+	draw_colored_polygon(outer, Color(0.18, 0.105, 0.035, 0.88))
+	draw_polyline(outer + PackedVector2Array([outer[0]]), Color(1.0, 0.66, 0.22, 0.95), 3.0, true)
+	draw_colored_polygon(inner, Color(0.32, 0.19, 0.07, 0.9))
+	draw_polyline(inner + PackedVector2Array([inner[0]]), Color(1.0, 0.78, 0.38, 0.9), 1.5, true)
+	# Simple Vesper wing/bee sigil, intentionally graphic rather than realistic.
+	draw_circle(center, 9.0, Color(1.0, 0.78, 0.36, 0.95))
+	draw_line(center + Vector2(-30, -7), center + Vector2(-8, 0), Color(1.0, 0.78, 0.36, 0.95), 4.0, true)
+	draw_line(center + Vector2(30, -7), center + Vector2(8, 0), Color(1.0, 0.78, 0.36, 0.95), 4.0, true)
+
+
 func _ready() -> void:
 	custom_minimum_size = Vector2(520, 128)
 	mouse_filter = Control.MOUSE_FILTER_STOP
