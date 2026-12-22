@@ -128,7 +128,7 @@ func create_ui() -> void:
 	instruction_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	instruction_label.add_theme_font_size_override("font_size", 15)
 	instruction_label.add_theme_color_override("font_color", Color("#fff3dc"))
-	set_anchor_rect(instruction_label, 0.16, 0.105, 0.84, 0.16)
+	set_anchor_rect(instruction_label, 0.16, 0.105, 0.84, 0.145)
 	add_child(instruction_label)
 
 	# The lineup sits across the lower-left/center of the arena, each
@@ -137,7 +137,7 @@ func create_ui() -> void:
 	status_label.text = "YOUR COLONY  •  CLICK TO INSPECT  •  DRAG TO THE CENTER"
 	status_label.add_theme_font_size_override("font_size", 13)
 	status_label.add_theme_color_override("font_color", Color("#ffd078"))
-	set_anchor_rect(status_label, 0.035, 0.135, 0.72, 0.17)
+	set_anchor_rect(status_label, 0.035, 0.15, 0.72, 0.18)
 	add_child(status_label)
 
 	avatar_grid = GridContainer.new()
@@ -146,7 +146,7 @@ func create_ui() -> void:
 	avatar_grid.add_theme_constant_override("v_separation", 0)
 	avatar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	avatar_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	set_anchor_rect(avatar_grid, 0.025, 0.17, 0.735, 0.46)
+	set_anchor_rect(avatar_grid, 0.025, 0.18, 0.735, 0.46)
 	add_child(avatar_grid)
 
 	# Transparent input target over the bee medallion already painted into
