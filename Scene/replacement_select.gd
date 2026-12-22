@@ -191,9 +191,15 @@ func create_ui() -> void:
 	detail_panel.add_theme_stylebox_override("panel", detail_style)
 	body.add_child(detail_panel)
 
+	var detail_scroll := ScrollContainer.new()
+	detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	detail_panel.add_child(detail_scroll)
 	detail_content = VBoxContainer.new()
+	detail_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_content.add_theme_constant_override("separation", 7)
-	detail_panel.add_child(detail_content)
+	detail_scroll.add_child(detail_content)
 	show_empty_details()
 
 	var actions := HBoxContainer.new()
