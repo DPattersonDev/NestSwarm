@@ -226,9 +226,9 @@ func style_action_button(button: Button, is_primary: bool) -> void:
 	normal.set_corner_radius_all(5)
 	normal.content_margin_left = 12
 	normal.content_margin_right = 12
-	var hover := normal.duplicate()
+	var hover: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
 	hover.bg_color = Color("#624018") if is_primary else Color("#292b30")
-	var pressed := normal.duplicate()
+	var pressed: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
 	pressed.bg_color = Color("#241706")
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
