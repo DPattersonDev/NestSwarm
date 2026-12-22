@@ -47,6 +47,9 @@ func run() -> void:
 	await process_frame
 
 	check(screen.avatar_nodes.size() == 4, "Replacement screen must show all four current characters")
+	var arena_background: TextureRect = screen.get_child(0)
+	check(arena_background.texture.resource_path.ends_with("vesper_arena_placeholder.png"), "Screen must use the wide Vesper arena artwork")
+	check(screen.altar.get_child_count() == 0, "Central offering target must stay transparent over the arena platform")
 	for i in range(4):
 		var data: CharacterData = state.selected_team[i]
 		var avatar = screen.avatar_nodes[i]
