@@ -31,6 +31,7 @@ func setup(data: CharacterData, index: int) -> void:
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(column)
 
 	portrait = TextureRect.new()
@@ -46,12 +47,14 @@ func setup(data: CharacterData, index: int) -> void:
 	name_label.text = data.character_name
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.add_theme_font_size_override("font_size", 18)
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(name_label)
 
 	meta_label = Label.new()
 	meta_label.text = "%s  •  %s" % [data.faction, data.class_role]
 	meta_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	meta_label.add_theme_font_size_override("font_size", 11)
+	meta_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	meta_label.add_theme_color_override("font_color", Color(0.82, 0.84, 0.88))
 	column.add_child(meta_label)
 	set_selected(false)
