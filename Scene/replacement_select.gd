@@ -134,8 +134,8 @@ func _build_screen() -> void:
 	var background := TextureRect.new()
 	background.name = "VesperArenaBackground"
 	background.texture = preload("res://Art/Arenas/Vesper/vesper_arena_placeholder.png")
-	background.position = Vector2.ZERO
-	background.size = BASE_SIZE
+	background.position = Vector2(-76, 0)
+	background.size = Vector2(BASE_SIZE.x, BASE_SIZE.y * 1.38)
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	background.stretch_mode = TextureRect.STRETCH_SCALE
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
