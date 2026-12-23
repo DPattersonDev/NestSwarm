@@ -430,12 +430,6 @@ func _show_character_details(data: CharacterData, include_owned_upgrades: bool) 
 	_add_heading("TRAITS")
 	_add_trait_details(data)
 
-	if include_owned_upgrades:
-		var owned: Array = GameState.character_upgrades.get(data.character_name, [])
-		if not owned.is_empty():
-			_add_heading("EARNED UPGRADES")
-			for upgrade in owned:
-				detail_content.add_child(_label("• %s" % str(upgrade.get("name", "Upgrade")), 13, Color("#e7d9c2")))
 
 
 func _get_current_stats(data: CharacterData, include_owned_upgrades: bool) -> Dictionary:
