@@ -280,7 +280,7 @@ func _button(value: String, pos: Vector2, dimensions: Vector2, action: Callable)
 	button.add_theme_stylebox_override("normal", _panel_style(Color("#18120c"), Color("#d79b3e"), 8))
 	button.add_theme_stylebox_override("hover", _panel_style(Color("#382612"), Color("#ffca63"), 8))
 	button.add_theme_stylebox_override("pressed", _panel_style(Color("#4a3216"), Color("#ffda82"), 8))
-	button.add_theme_stylebox_override("disabled", _panel_style(Color("#17130f", 0.7), Color("#765a32", 0.65), 8))
+	button.add_theme_stylebox_override("disabled", _panel_style(Color(0.09, 0.07, 0.05, 0.7), Color(0.46, 0.35, 0.19, 0.65), 8))
 	button.pressed.connect(action)
 	return button
 
@@ -325,7 +325,7 @@ func show_sacrifice_choices() -> void:
 	confirm_button.disabled = true
 	skip_button.disabled = false
 	if GameState.selected_team.size() > 0:
-		_on_avatar_selected(0)
+		_on_avatar_selected(mini(3, GameState.selected_team.size() - 1))
 	else:
 		_show_empty_details()
 
@@ -449,11 +449,11 @@ func _get_current_stats(data: CharacterData, include_owned_upgrades: bool) -> Di
 	if not include_owned_upgrades:
 		return stats
 	for upgrade in GameState.character_upgrades.get(data.character_name, []):
-		stats.health += int(upgrade.get("health_bonus", 0))
-		stats.attack += int(upgrade.get("damage_bonus", 0))
-		stats.speed += float(upgrade.get("move_speed_bonus", 0.0))
-		stats.range += float(upgrade.get("range_bonus", 0.0))
-		stats.cooldown = maxf(0.1, float(stats.cooldown) - float(upgrade.get("cooldown_reduction", 0.0)))
+		stats["health"] = int(stats["health"]) + int(upgrade.get("health_bonus", 0))
+		stats["attack"] = int(stats["attack"]) + int(upgrade.get("damage_bonus", 0))
+		stats["speed"] = float(stats["speed"]) + float(upgrade.get("move_speed_bonus", 0.0))
+		stats["range"] = float(stats["range"]) + float(upgrade.get("range_bonus", 0.0))
+		stats["cooldown"] = maxf(0.1, float(stats["cooldown"]) - float(upgrade.get("cooldown_reduction", 0.0)))
 	return stats
 
 
@@ -462,7 +462,7 @@ func _add_stat_row(parent: Node, glyph: String, stat_name: String, stat_value: S
 	row.add_theme_constant_override("separation", 8)
 	parent.add_child(row)
 	var icon := _label(glyph, 21, glyph_color)
-	icon.custom_minimum_size.x = 28
+	icon.custom_minimum_size = Vector2(28, 0)
 	row.add_child(icon)
 	var name_label := _label(stat_name, 15, Color("#ded7d0"))
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -513,7 +513,9 @@ func _add_ability_card(glyph: String, definition: Dictionary, category: String) 
 
 func _add_trait_details(data: CharacterData) -> void:
 	detail_content.add_child(_label("%s  •  %s" % [data.faction, data.class_role], 15, Color("#fff0d4")))
-	var team: Array = GameState.selected_team
+	var team: Array = GameState.selected_team.duplicate()
+	if replacement_stage and selected_sacrifice_index >= 0 and selected_sacrifice_index < team.size():
+		team[selected_sacrifice_index] = data
 	var faction_tier: int = SynergyManager.get_faction_tier(team, data.faction)
 	var class_tier: int = SynergyManager.get_class_tier(team, data.class_role)
 	var trait_text := "Faction synergy: %d-piece active" % faction_tier if faction_tier > 0 else "No faction synergy active"
