@@ -11,7 +11,7 @@ The user-provided image **Sacrifice Screen 3.webp** is the visual authority for 
 - Bottom row: Back (left), Skip Replacement (center), Confirm Sacrifice (right).
 
 ## Data and interaction
-- Character art, stats, basic abilities, and signature abilities come from existing `CharacterData` resources and `UpgradeDatabase`; earned stat upgrades are included in displayed current stats.
+- Character art, stats, basic abilities, and signature abilities come from existing `CharacterData` resources and `UpgradeDatabase`; owned stat upgrades and permanent faction/class stat effects are included in displayed current stats.
 - Trait details use actual faction/class identity and the active synergy tiers from `SynergyManager`; no invented character traits are added.
 - Clicking/tapping a character selects it for inspection only.
 - Dragging its full-body avatar to the central bee altar arms the sacrifice.
