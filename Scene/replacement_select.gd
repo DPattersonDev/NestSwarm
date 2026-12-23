@@ -440,14 +440,50 @@ func _get_current_stats(data: CharacterData, include_owned_upgrades: bool) -> Di
 		"range": data.attack_range,
 		"cooldown": data.attack_cooldown
 	}
-	if not include_owned_upgrades:
-		return stats
-	for upgrade in GameState.character_upgrades.get(data.character_name, []):
-		stats["health"] = int(stats["health"]) + int(upgrade.get("health_bonus", 0))
-		stats["attack"] = int(stats["attack"]) + int(upgrade.get("damage_bonus", 0))
-		stats["speed"] = float(stats["speed"]) + float(upgrade.get("move_speed_bonus", 0.0))
-		stats["range"] = float(stats["range"]) + float(upgrade.get("range_bonus", 0.0))
-		stats["cooldown"] = maxf(0.1, float(stats["cooldown"]) - float(upgrade.get("cooldown_reduction", 0.0)))
+	if include_owned_upgrades:
+		for upgrade in GameState.character_upgrades.get(data.character_name, []):
+			stats["health"] = int(stats["health"]) + int(upgrade.get("health_bonus", 0))
+			stats["attack"] = int(stats["attack"]) + int(upgrade.get("damage_bonus", 0))
+			stats["speed"] = float(stats["speed"]) + float(upgrade.get("move_speed_bonus", 0.0))
+			stats["range"] = float(stats["range"]) + float(upgrade.get("range_bonus", 0.0))
+			stats["cooldown"] = maxf(0.1, float(stats["cooldown"]) - float(upgrade.get("cooldown_reduction", 0.0)))
+
+	# Match the permanent stat effects applied by Character.apply_faction_synergy()
+	# and Character.apply_class_synergy() at combat start.
+	var team: Array = GameState.selected_team.duplicate()
+	if replacement_stage and selected_sacrifice_index >= 0 and selected_sacrifice_index < team.size():
+		team[selected_sacrifice_index] = data
+	var faction_tier: int = SynergyManager.get_faction_tier(team, data.faction)
+	var class_tier: int = SynergyManager.get_class_tier(team, data.class_role)
+	var support_tier: int = SynergyManager.get_class_tier(team, "Support")
+
+	if data.faction == "Vesper":
+		if faction_tier >= 4:
+			stats["cooldown"] = float(stats["cooldown"]) * 0.90
+		elif faction_tier >= 2:
+			stats["cooldown"] = float(stats["cooldown"]) * 0.95
+	elif data.faction == "Caraphex":
+		if faction_tier >= 4:
+			stats["health"] = int(round(float(stats["health"]) * 1.25))
+		elif faction_tier >= 2:
+			stats["health"] = int(round(float(stats["health"]) * 1.15))
+
+	if support_tier >= 4:
+		stats["cooldown"] = float(stats["cooldown"]) * 0.90
+	elif support_tier >= 2:
+		stats["cooldown"] = float(stats["cooldown"]) * 0.95
+
+	if data.class_role == "Vanguard":
+		if class_tier >= 4:
+			stats["health"] = int(stats["health"]) + 50
+		elif class_tier >= 2:
+			stats["health"] = int(stats["health"]) + 25
+	elif data.class_role == "Assassin":
+		if class_tier >= 4:
+			stats["speed"] = float(stats["speed"]) + 30.0
+		elif class_tier >= 2:
+			stats["speed"] = float(stats["speed"]) + 20.0
+
 	return stats
 
 
