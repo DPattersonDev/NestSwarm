@@ -413,13 +413,13 @@ func _show_character_details(data: CharacterData, include_owned_upgrades: bool) 
 	identity.add_child(_label("CURRENT STATS", 17, GOLD))
 
 	var stats := _get_current_stats(data, include_owned_upgrades)
-	_add_stat_row(identity, "♥", "Health", str(stats.health), Color("#ef6654"))
-	_add_stat_row(identity, "⚔", "Attack", str(stats.attack), GOLD)
-	_add_stat_row(identity, "➤", "Speed", "%.0f" % stats.speed, Color("#e8c66f"))
+	_add_stat_row(identity, "♥", "Health", str(stats["health"]), Color("#ef6654"))
+	_add_stat_row(identity, "⚔", "Attack", str(stats["attack"]), GOLD)
+	_add_stat_row(identity, "➤", "Speed", "%.0f" % stats["speed"], Color("#e8c66f"))
 
 	_add_separator()
-	_add_stat_row(detail_content, "⌖", "Range", "%.0f" % stats.range, PALE_GOLD)
-	_add_stat_row(detail_content, "◷", "Cooldown", "%.2fs" % stats.cooldown, PALE_GOLD)
+	_add_stat_row(detail_content, "⌖", "Range", "%.0f" % stats["range"], PALE_GOLD)
+	_add_stat_row(detail_content, "◷", "Cooldown", "%.2fs" % stats["cooldown"], PALE_GOLD)
 
 	_add_heading("ABILITIES")
 	var basic: Dictionary = UpgradeDatabase.get_basic_ability(data.basic_ability_id)
