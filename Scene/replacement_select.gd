@@ -423,9 +423,9 @@ func _show_character_details(data: CharacterData, include_owned_upgrades: bool) 
 
 	_add_heading("ABILITIES")
 	var basic: Dictionary = UpgradeDatabase.get_basic_ability(data.basic_ability_id)
-	_add_ability_card("B", basic, "BASIC ABILITY")
+	_add_ability_card("⚔", basic, "BASIC ABILITY")
 	var special: Dictionary = UpgradeDatabase.get_special(data.character_name)
-	_add_ability_card("S", special, "SIGNATURE ABILITY")
+	_add_ability_card("✦", special, "SIGNATURE ABILITY")
 
 	_add_heading("TRAITS")
 	_add_trait_details(data)
@@ -548,10 +548,13 @@ func _add_trait_details(data: CharacterData) -> void:
 		team[selected_sacrifice_index] = data
 	var faction_tier: int = SynergyManager.get_faction_tier(team, data.faction)
 	var class_tier: int = SynergyManager.get_class_tier(team, data.class_role)
+	var support_tier: int = SynergyManager.get_class_tier(team, "Support")
 	var trait_text := "Faction synergy: %d-piece active" % faction_tier if faction_tier > 0 else "No faction synergy active"
 	var class_text := "Class synergy: %d-piece active" % class_tier if class_tier > 0 else "No class synergy active"
 	detail_content.add_child(_label(trait_text, 13, Color("#e4d3b4")))
 	detail_content.add_child(_label(class_text, 13, Color("#e4d3b4")))
+	if support_tier > 0:
+		detail_content.add_child(_label("Support team synergy: %d-piece active" % support_tier, 13, Color("#e4d3b4")))
 
 
 func _on_confirm_pressed() -> void:
