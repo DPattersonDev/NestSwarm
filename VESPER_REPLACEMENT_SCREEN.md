@@ -1,24 +1,32 @@
-# Vesper replacement screen — approved layout implementation
+# NESTSWARM replacement screen — Sacrifice Screen 3
 
-This screen follows the user-approved expanded replacement mockup.
+The user-provided image **Sacrifice Screen 3.webp** is the visual authority for this screen. Preserve its 16:9 composition and do not introduce alternate layouts.
 
-## Visual composition
-- The existing `Art/Arenas/Vesper/vesper_hex_arena.png` is the full-screen background. The screen no longer paints a replacement blue hexagon background.
-- Four full-body characters appear in a horizontal lineup, each on an individual low-profile pedestal.
-- The existing central bee platform in the arena artwork is the sacrifice target. The transparent drop zone is positioned over that platform; no second altar panel is drawn.
-- A right-side inspection panel displays the selected character's actual faction/class, stats, basic ability, signature ability, and owned upgrades.
-- The round timer remains in the header; Skip Replacement and Confirm Sacrifice remain at the bottom.
-- Character portraits use the `battle_texture` assigned by each actual CharacterData resource.
+## Composition
+- Top-left Vesper bee emblem, REPLACEMENT title, and the exact instruction: “Select a character to inspect their stats, then drag them to the altar to sacrifice them.”
+- Top-right round number and remaining decision time.
+- Four full-body characters in one horizontal lineup across the left and center, each on an individual low gold-edged pedestal. Use each selected `CharacterData.battle_texture` directly.
+- A broad, low, flattened hexagonal offering platform at the lower center, integrated with the arena floor and marked with a bee emblem. The altar is the only sacrifice drop target.
+- Right-side dark inspection panel with selected character portrait, name, faction/class, current HP/Attack/Speed/Range/Cooldown, basic and signature abilities, and active faction/class synergy information.
+- Bottom row: Back (left), Skip Replacement (center), Confirm Sacrifice (right).
 
-## Interaction
-- Clicking/tapping a pedestal selects the character and populates the inspection panel.
-- Dragging a full-body avatar to the central platform arms the sacrifice.
-- The player must still press Confirm Sacrifice.
-- Replacement candidates use the same avatar/pedestal presentation and can be inspected before recruitment.
+## Data and interaction
+- Character art, stats, basic abilities, and signature abilities come from existing `CharacterData` resources and `UpgradeDatabase`; earned stat upgrades are included in displayed current stats.
+- Trait details use actual faction/class identity and the active synergy tiers from `SynergyManager`; no invented character traits are added.
+- Clicking/tapping a character selects it for inspection only.
+- Dragging its full-body avatar to the central bee altar arms the sacrifice.
+- Confirm Sacrifice explicitly retires that character and moves to replacement selection.
+- Replacement candidates use the same pedestal lineup and inspection panel, but cannot be dragged as another sacrifice.
+- Skip Replacement bypasses sacrifice and continues to the upgrade screen.
 
-## Test
-Open `Scene/ReplacementScreenPreview.tscn` in Godot 4.4 and press F6. Then run the headless smoke test:
+## Preview and validation
+Open `Scene/ReplacementScreenPreview.tscn` in Godot 4.4 and press F6. The preview seeds Raxen, Karnyx, Scyrix, and Aurex, selects Aurex for the inspection panel, and sets the timer to 53 seconds.
+
+Run:
 ```bash
 godot --headless --path . --script res://tests/replacement_screen_smoke.gd
 ```
-Godot runtime validation must be completed locally; the engine was not available while authoring this branch.
+
+The smoke test checks the composition anchors, timer, actual character PNGs, ability data, upgrade-adjusted stats, trait/synergy data, drag-to-altar confirmation, sacrifice retirement, and replacement eligibility.
+
+The repository currently contains `Art/Arenas/Vesper/vesper_arena_placeholder.png` as the landscape arena source. The approved reference image is more detailed than that repository background; the screen layout and altar are built to match the reference, while the existing Vesper arena asset is retained rather than introducing a substitute generated background.
