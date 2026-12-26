@@ -1,5 +1,25 @@
 extends Control
 
+# Exact approved glyph source from the visual review (no substitute artwork).
+const ITEM_ICONS := {
+	"up_armored": preload("res://Art/UpgradeIcons/up_armored.svg"),
+	"kinetic_overcharge": preload("res://Art/UpgradeIcons/kinetic_overcharge.svg"),
+	"quantum_thrusters": preload("res://Art/UpgradeIcons/quantum_thrusters.svg"),
+	"targeting_system": preload("res://Art/UpgradeIcons/targeting_system.svg"),
+	"rapid_cycle_mechanism": preload("res://Art/UpgradeIcons/rapid_cycle_mechanism.svg"),
+	"reactive_exoframe": preload("res://Art/UpgradeIcons/reactive_exoframe.svg"),
+	"long_barrel_conversion": preload("res://Art/UpgradeIcons/long_barrel_conversion.svg"),
+	"rapid_chamber": preload("res://Art/UpgradeIcons/rapid_chamber.svg"),
+}
+const CLASS_ICONS := {
+	"Vanguard": preload("res://Art/UpgradeIcons/Vanguard.svg"),
+	"Fighter": preload("res://Art/UpgradeIcons/Fighter.svg"),
+	"Assassin": preload("res://Art/UpgradeIcons/Assassin.svg"),
+	"Marksman": preload("res://Art/UpgradeIcons/Marksman.svg"),
+	"Support": preload("res://Art/UpgradeIcons/Support.svg"),
+	"ricochet_round": preload("res://Art/UpgradeIcons/ricochet_round.svg"),
+}
+
 
 # =========================================================
 # UPGRADE SCREEN STATE
@@ -54,20 +74,20 @@ const MIN_ATTACK_COOLDOWN: float = 0.25
 # Item    = Sapphire / Blue
 # =========================================================
 
-const SPECIAL_NORMAL_COLOR: Color = Color(0.24, 0.18, 0.05, 1.0)
+const SPECIAL_NORMAL_COLOR: Color = Color("#3d2e0d")
 const SPECIAL_HOVER_COLOR: Color = Color(0.32, 0.24, 0.07, 1.0)
 const SPECIAL_PRESSED_COLOR: Color = Color(0.18, 0.13, 0.04, 1.0)
-const SPECIAL_BORDER_COLOR: Color = Color(0.92, 0.73, 0.22, 1.0)
+const SPECIAL_BORDER_COLOR: Color = Color("#eaba38")
 
-const CLASS_NORMAL_COLOR: Color = Color(0.07, 0.20, 0.10, 1.0)
+const CLASS_NORMAL_COLOR: Color = Color("#123319")
 const CLASS_HOVER_COLOR: Color = Color(0.09, 0.27, 0.13, 1.0)
 const CLASS_PRESSED_COLOR: Color = Color(0.05, 0.15, 0.07, 1.0)
-const CLASS_BORDER_COLOR: Color = Color(0.25, 0.78, 0.38, 1.0)
+const CLASS_BORDER_COLOR: Color = Color("#40c760")
 
-const ITEM_NORMAL_COLOR: Color = Color(0.065, 0.13, 0.28, 1.0)
+const ITEM_NORMAL_COLOR: Color = Color("#112147")
 const ITEM_HOVER_COLOR: Color = Color(0.095, 0.20, 0.41, 1.0)
 const ITEM_PRESSED_COLOR: Color = Color(0.045, 0.10, 0.22, 1.0)
-const ITEM_BORDER_COLOR: Color = Color(0.35, 0.67, 0.98, 1.0)
+const ITEM_BORDER_COLOR: Color = Color("#59abfa")
 
 const NEUTRAL_NORMAL_COLOR: Color = Color(0.16, 0.16, 0.16, 1.0)
 const NEUTRAL_HOVER_COLOR: Color = Color(0.20, 0.20, 0.20, 1.0)
@@ -79,20 +99,32 @@ const NEUTRAL_BORDER_COLOR: Color = Color(0.33, 0.33, 0.33, 1.0)
 # UI REFERENCES
 # =========================================================
 
-var character_name_label: Label
 var progress_label: Label
 var timer_label: Label
 
 var upgrade_container: VBoxContainer
 
-var previous_character_button: Button
-var next_character_button: Button
 
 var ledger_panel: PanelContainer
 var ledger_name_label: Label
 var ledger_stats_label: Label
 var ledger_ability_label: Label
 var ledger_upgrades_label: Label
+var ledger_portrait: TextureRect
+var ledger_role_label: Label
+var heading_label: Label
+var squad_grid: GridContainer
+var squad_buttons: Array[Button] = []
+var squad_labels: Array[Label] = []
+var body_layout: BoxContainer
+var upgrade_icons: Array[TextureRect] = []
+var upgrade_icon_frames: Array[PanelContainer] = []
+var upgrade_categories: Array[Label] = []
+var upgrade_titles: Array[Label] = []
+var upgrade_descriptions: Array[Label] = []
+var upgrade_content: Array[MarginContainer] = []
+var stat_values: Dictionary = {}
+var bold_font: SystemFont
 
 
 # =========================================================
@@ -189,335 +221,276 @@ func check_for_replacement_catchup() -> void:
 # =========================================================
 
 func create_upgrade_ui() -> void:
-
-	var main_container = VBoxContainer.new()
-
-	add_child(
-		main_container
-	)
-
-
-	main_container.position = Vector2(
-		80,
-		20
-	)
-
-
-	main_container.size = Vector2(
-		720,
-		625
-	)
-
-
-	# =====================================================
-	# TITLE
-	# =====================================================
-
-	var title = Label.new()
-
-	title.text = (
-		"CHOOSE AN UPGRADE"
-	)
-
-
-	title.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-
-
-	title.add_theme_font_size_override(
-		"font_size",
-		30
-	)
-
-
-	main_container.add_child(
-		title
-	)
-
-
-	# =====================================================
-	# TIMER
-	# =====================================================
-
-	timer_label = Label.new()
-
-
-	timer_label.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-
-
-	timer_label.add_theme_font_size_override(
-		"font_size",
-		20
-	)
-
-
-	main_container.add_child(
-		timer_label
-	)
-
-
-	# =====================================================
-	# CHARACTER NAVIGATION
-	# =====================================================
-
-	var navigation_container = HBoxContainer.new()
-
-	navigation_container.alignment = (
-		BoxContainer.ALIGNMENT_CENTER
-	)
-
-
-	main_container.add_child(
-		navigation_container
-	)
-
-
-	# =========================
-	# PREVIOUS CHARACTER
-	# =========================
-
-	previous_character_button = Button.new()
-
-	previous_character_button.text = (
-		"<"
-	)
-
-
-	previous_character_button.custom_minimum_size = Vector2(
-		65,
-		50
-	)
-
-
-	previous_character_button.add_theme_font_size_override(
-		"font_size",
-		25
-	)
-
-
-	previous_character_button.pressed.connect(
-		_on_previous_character_pressed
-	)
-
-
-	navigation_container.add_child(
-		previous_character_button
-	)
-
-
-	# =========================
-	# CHARACTER NAME
-	# =========================
-
-	character_name_label = Label.new()
-
-
-	character_name_label.custom_minimum_size = Vector2(
-		470,
-		50
-	)
-
-
-	character_name_label.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-
-
-	character_name_label.vertical_alignment = (
-		VERTICAL_ALIGNMENT_CENTER
-	)
-
-
-	character_name_label.add_theme_font_size_override(
-		"font_size",
-		25
-	)
-
-
-	navigation_container.add_child(
-		character_name_label
-	)
-
-
-	# =========================
-	# NEXT CHARACTER
-	# =========================
-
-	next_character_button = Button.new()
-
-	next_character_button.text = (
-		">"
-	)
-
-
-	next_character_button.custom_minimum_size = Vector2(
-		65,
-		50
-	)
-
-
-	next_character_button.add_theme_font_size_override(
-		"font_size",
-		25
-	)
-
-
-	next_character_button.pressed.connect(
-		_on_next_character_pressed
-	)
-
-
-	navigation_container.add_child(
-		next_character_button
-	)
-
-
-	# =====================================================
-	# PROGRESS
-	# =====================================================
-
-	progress_label = Label.new()
-
-
-	progress_label.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-
-
-	progress_label.add_theme_font_size_override(
-		"font_size",
-		16
-	)
-
-
-	main_container.add_child(
-		progress_label
-	)
-
-
-	# =====================================================
-	# UPGRADE CONTAINER
-	# =====================================================
-
+	bold_font = SystemFont.new()
+	bold_font.font_names = PackedStringArray(["Segoe UI", "Arial", "Noto Sans"])
+	bold_font.font_weight = 700
+
+	var background := ColorRect.new()
+	background.color = Color("#11161c")
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(background)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var scroll := ScrollContainer.new()
+	scroll.name = "UpgradeScreenScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.offset_left = 24
+	scroll.offset_right = -24
+	scroll.offset_top = 24
+	scroll.offset_bottom = -24
+
+	var frame := PanelContainer.new()
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.add_theme_stylebox_override("panel", _panel_style(Color("#18232d"), Color("#435363"), 16, 18))
+	scroll.add_child(frame)
+
+	var main := VBoxContainer.new()
+	main.add_theme_constant_override("separation", 14)
+	frame.add_child(main)
+
+	# Approved header: title to the left, shared decision timer to the right.
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 10)
+	main.add_child(header)
+	heading_label = _label("CHOOSE AN UPGRADE", 28, Color("#eff3f8"), true)
+	heading_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	header.add_child(heading_label)
+	var timer_panel := PanelContainer.new()
+	timer_panel.custom_minimum_size = Vector2(104, 42)
+	timer_panel.add_theme_stylebox_override("panel", _panel_style(Color("#2d2618"), Color("#eaba38"), 9, 8))
+	header.add_child(timer_panel)
+	timer_label = _label("", 21, Color("#eaba38"), true)
+	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	timer_panel.add_child(timer_label)
+
+	# Four real selected characters. A click inspects that character's saved offer.
+	squad_grid = GridContainer.new()
+	squad_grid.name = "SquadSlots"
+	squad_grid.columns = 4
+	squad_grid.add_theme_constant_override("h_separation", 10)
+	squad_grid.add_theme_constant_override("v_separation", 7)
+	main.add_child(squad_grid)
+	for i in range(GameState.selected_team.size()):
+		var member: CharacterData = GameState.selected_team[i]
+		var slot := PanelContainer.new()
+		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		squad_grid.add_child(slot)
+		var button := Button.new()
+		button.custom_minimum_size.y = 56
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		button.tooltip_text = member.character_name
+		button.pressed.connect(_on_squad_slot_pressed.bind(i))
+		slot.add_child(button)
+		squad_buttons.append(button)
+		var slot_margin := MarginContainer.new()
+		_margin(slot_margin, 8, 4)
+		slot_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.add_child(slot_margin)
+		var slot_row := HBoxContainer.new()
+		slot_row.add_theme_constant_override("separation", 7)
+		slot_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_margin.add_child(slot_row)
+		var portrait := _texture(Vector2(40, 45), member.battle_texture)
+		slot_row.add_child(portrait)
+		var caption := _label(member.character_name, 15, Color("#eff3f8"), true)
+		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		caption.clip_text = true
+		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		slot_row.add_child(caption)
+		squad_labels.append(caption)
+
+	# Cards on the left and scrollable Current Build ledger on the right.
+	body_layout = BoxContainer.new()
+	body_layout.vertical = false
+	body_layout.add_theme_constant_override("separation", 15)
+	body_layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main.add_child(body_layout)
 	upgrade_container = VBoxContainer.new()
-
-
-	upgrade_container.alignment = (
-		BoxContainer.ALIGNMENT_CENTER
-	)
-
-
-	main_container.add_child(
-		upgrade_container
-	)
-
+	upgrade_container.name = "UpgradeCards"
+	upgrade_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	upgrade_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	upgrade_container.size_flags_stretch_ratio = 2.1
+	upgrade_container.add_theme_constant_override("separation", 12)
+	body_layout.add_child(upgrade_container)
 
 	for i in range(3):
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		upgrade_container.add_child(card)
 
-		var button = Button.new()
-
-
-		button.custom_minimum_size = Vector2(
-			650,
-			120
-		)
-
-
-		button.add_theme_font_size_override(
-			"font_size",
-			16
-		)
-
-
-		# Keep long upgrade descriptions inside the card instead of
-		# forcing the Button/VBoxContainer to grow wider than the layout.
-		button.autowrap_mode = (
-			TextServer.AUTOWRAP_WORD_SMART
-		)
-
-
-		# Without this, Godot makes the Button wide enough to fit the
-		# longest line of text. That was stretching the entire upgrade
-		# screen across the ledger again.
-		button.clip_text = true
-
-
+		var button := Button.new()
+		button.name = "UpgradeChoice%d" % i
+		button.custom_minimum_size.y = 134
 		button.clip_contents = true
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		button.pressed.connect(_on_upgrade_button_pressed.bind(i))
+		card.add_child(button)
+		upgrade_buttons.append(button)
 
-
-		button.pressed.connect(
-			_on_upgrade_button_pressed.bind(
-				i
-			)
-		)
-
-
-		upgrade_container.add_child(
-			button
-		)
-
-
-		upgrade_buttons.append(
-			button
-		)
-
-
-		# =================================================
-		# SPECIAL CARD SHINE
-		# =================================================
-
-		var shine = ColorRect.new()
-
-		shine.color = Color(
-			1.0,
-			0.92,
-			0.58,
-			0.12
-		)
-
-
-		shine.size = Vector2(
-			75,
-			180
-		)
-
-
-		shine.position = Vector2(
-			-100,
-			-30
-		)
-
-
+		var shine := ColorRect.new()
+		shine.color = Color(1.0, 0.92, 0.58, 0.10)
+		shine.size = Vector2(65, 200)
+		shine.position = Vector2(-100, -30)
 		shine.rotation_degrees = 12.0
-
-		shine.mouse_filter = (
-			Control.MOUSE_FILTER_IGNORE
-		)
-
+		shine.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		shine.visible = false
+		button.add_child(shine)
+		upgrade_shines.append(shine)
+		start_special_shine_animation(shine)
 
+		# The content lays out independently so longer descriptions expand the card
+		# instead of widening or clipping the screen. The button still covers all of it.
+		var card_margin := MarginContainer.new()
+		card_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_margin(card_margin, 15, 11)
+		card.add_child(card_margin)
+		var card_row := HBoxContainer.new()
+		card_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card_row.add_theme_constant_override("separation", 16)
+		card_margin.add_child(card_row)
+		var icon_panel := PanelContainer.new()
+		icon_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon_panel.custom_minimum_size = Vector2(84, 84)
+		icon_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card_row.add_child(icon_panel)
+		upgrade_icon_frames.append(icon_panel)
+		var icon := _texture(Vector2(70, 70))
+		icon_panel.add_child(icon)
+		upgrade_icons.append(icon)
 
-		button.add_child(
-			shine
-		)
-
-
-		upgrade_shines.append(
-			shine
-		)
-
-
-		start_special_shine_animation(
-			shine
-		)
-
+		var lines := VBoxContainer.new()
+		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lines.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lines.add_theme_constant_override("separation", 4)
+		card_row.add_child(lines)
+		var category := _label("", 12, Color("#aebbc6"), true, true)
+		category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lines.add_child(category)
+		upgrade_categories.append(category)
+		var title := _label("", 23, Color("#eff3f8"), true, true)
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lines.add_child(title)
+		upgrade_titles.append(title)
+		var description := _label("", 15, Color("#e0e8ef"), false, true)
+		description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lines.add_child(description)
+		upgrade_descriptions.append(description)
+		upgrade_content.append(card_margin)
 
 	create_upgrade_ledger()
 
+	# The approved concept's footer becomes live progress, not mockup text.
+	progress_label = _label("", 13, Color("#aebbc6"), false, true)
+	main.add_child(progress_label)
+	resized.connect(_update_responsive_layout)
+	_update_responsive_layout()
 	update_timer_display()
+
+
+func _update_responsive_layout() -> void:
+	if body_layout == null:
+		return
+	var narrow := size.x < 800.0
+	body_layout.vertical = narrow
+	squad_grid.columns = 2 if narrow else 4
+	heading_label.add_theme_font_size_override("font_size", 18 if size.x < 550.0 else 28)
+	for title in upgrade_titles:
+		title.add_theme_font_size_override("font_size", 20 if narrow else 23)
+	for icon_panel in upgrade_icon_frames:
+		icon_panel.custom_minimum_size = Vector2(64, 64) if narrow else Vector2(84, 84)
+	for icon in upgrade_icons:
+		icon.custom_minimum_size = Vector2(54, 54) if narrow else Vector2(70, 70)
+	ledger_panel.custom_minimum_size.x = 0.0 if narrow else 260.0
+
+
+func _panel_style(fill: Color, border: Color, radius: int, padding: int = 0) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(radius)
+	style.content_margin_left = padding
+	style.content_margin_right = padding
+	style.content_margin_top = padding
+	style.content_margin_bottom = padding
+	return style
+
+
+func _margin(container: MarginContainer, horizontal: int, vertical: int) -> void:
+	container.add_theme_constant_override("margin_left", horizontal)
+	container.add_theme_constant_override("margin_right", horizontal)
+	container.add_theme_constant_override("margin_top", vertical)
+	container.add_theme_constant_override("margin_bottom", vertical)
+
+
+func _label(value: String, font_size: int, color: Color, bold: bool = false, wrap: bool = false) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	if bold:
+		label.add_theme_font_override("font", bold_font)
+	if wrap:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+
+func _texture(minimum: Vector2, source: Texture2D = null) -> TextureRect:
+	var texture := TextureRect.new()
+	texture.custom_minimum_size = minimum
+	texture.texture = source
+	texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	texture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return texture
+
+
+func _on_squad_slot_pressed(index: int) -> void:
+	if catchup_mode or upgrade_phase_finished or index < 0 or index >= GameState.selected_team.size():
+		return
+	current_character_index = index
+	show_current_character()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if catchup_mode or upgrade_phase_finished or GameState.selected_team.is_empty():
+		return
+	if event.is_action_pressed("ui_left"):
+		_on_previous_character_pressed()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_right"):
+		_on_next_character_pressed()
+		get_viewport().set_input_as_handled()
+
+
+func _update_squad() -> void:
+	for i in range(squad_buttons.size()):
+		var member: CharacterData = GameState.selected_team[i]
+		var active := i == current_character_index
+		var completed := upgraded_this_round.has(member.character_name)
+		var button := squad_buttons[i]
+		var caption := squad_labels[i]
+		caption.text = member.character_name + ("  •  CURRENT" if active else "") + ("  ✓" if completed else "")
+		button.tooltip_text = caption.text
+		button.disabled = catchup_mode and not active
+		button.add_theme_stylebox_override("normal", _panel_style(Color("#332b1d") if active else Color("#1c2a36"), Color("#eaba38") if active else Color("#435363"), 8))
+		button.add_theme_stylebox_override("hover", _panel_style(Color("#322d20") if active else Color("#263644"), Color("#eaba38") if active else Color("#70869b"), 8))
+		button.add_theme_stylebox_override("pressed", _panel_style(Color("#302619"), Color("#eaba38"), 8))
+		button.add_theme_stylebox_override("disabled", _panel_style(Color("#18232d"), Color("#394654"), 8))
+		var focus := _panel_style(Color.TRANSPARENT, Color("#eaba38"), 8)
+		focus.draw_center = false
+		focus.set_border_width_all(2)
+		button.add_theme_stylebox_override("focus", focus)
 
 
 # =========================================================
@@ -569,235 +542,58 @@ func start_special_shine_animation(
 # =========================================================
 
 func create_upgrade_ledger() -> void:
-
 	ledger_panel = PanelContainer.new()
-
-
-	add_child(
-		ledger_panel
-	)
-
-
-	ledger_panel.position = Vector2(
-		890,
-		105
-	)
-
-
-	ledger_panel.size = Vector2(
-		230,
-		470
-	)
-
-
-	var ledger_container = VBoxContainer.new()
-
-
-	ledger_panel.add_child(
-		ledger_container
-	)
-
-
-	# =========================
-	# HEADER
-	# =========================
-
-	var ledger_header = Label.new()
-
-
-	ledger_header.text = (
-		"CURRENT BUILD"
-	)
-
-
-	ledger_header.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-
-
-	ledger_header.add_theme_font_size_override(
-		"font_size",
-		15
-	)
-
-
-	ledger_container.add_child(
-		ledger_header
-	)
-
-
-	# =========================
-	# NAME
-	# =========================
-
-	ledger_name_label = Label.new()
-
-
-	ledger_name_label.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-
-
-	ledger_name_label.add_theme_font_size_override(
-		"font_size",
-		14
-	)
-
-
-	ledger_container.add_child(
-		ledger_name_label
-	)
-
-
-	# =========================
-	# STATS HEADER
-	# =========================
-
-	var stats_header = Label.new()
-
-
-	stats_header.text = (
-		"STATS"
-	)
-
-
-	stats_header.add_theme_font_size_override(
-		"font_size",
-		11
-	)
-
-
-	ledger_container.add_child(
-		stats_header
-	)
-
-
-	# =========================
-	# STATS
-	# =========================
-
-	ledger_stats_label = Label.new()
-
-
-	ledger_stats_label.custom_minimum_size = Vector2(
-		205,
-		102
-	)
-
-
-	ledger_stats_label.add_theme_font_size_override(
-		"font_size",
-		10
-	)
-
-
-	ledger_container.add_child(
-		ledger_stats_label
-	)
-
-
-	# =========================
-	# STARTING ABILITY HEADER
-	# =========================
-
-	var ability_header = Label.new()
-
-
-	ability_header.text = (
-		"STARTING ABILITY"
-	)
-
-
-	ability_header.add_theme_font_size_override(
-		"font_size",
-		11
-	)
-
-
-	ledger_container.add_child(
-		ability_header
-	)
-
-
-	# =========================
-	# STARTING ABILITY
-	# =========================
-
-	ledger_ability_label = Label.new()
-
-
-	ledger_ability_label.custom_minimum_size = Vector2(
-		205,
-		120
-	)
-
-
-	ledger_ability_label.autowrap_mode = (
-		TextServer.AUTOWRAP_WORD_SMART
-	)
-
-
-	ledger_ability_label.add_theme_font_size_override(
-		"font_size",
-		9
-	)
-
-
-	ledger_container.add_child(
-		ledger_ability_label
-	)
-
-
-	# =========================
-	# UPGRADES HEADER
-	# =========================
-
-	var upgrades_header = Label.new()
-
-
-	upgrades_header.text = (
-		"CURRENT UPGRADES"
-	)
-
-
-	upgrades_header.add_theme_font_size_override(
-		"font_size",
-		11
-	)
-
-
-	ledger_container.add_child(
-		upgrades_header
-	)
-
-
-	# =========================
-	# CURRENT UPGRADES
-	# =========================
-
-	ledger_upgrades_label = Label.new()
-
-
-	ledger_upgrades_label.custom_minimum_size = Vector2(
-		205,
-		120
-	)
-
-
-	ledger_upgrades_label.autowrap_mode = (
-		TextServer.AUTOWRAP_WORD_SMART
-	)
-
-
-	ledger_upgrades_label.add_theme_font_size_override(
-		"font_size",
-		9
-	)
-
-
-	ledger_container.add_child(
-		ledger_upgrades_label
-	)
+	ledger_panel.name = "CurrentBuild"
+	ledger_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ledger_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ledger_panel.size_flags_stretch_ratio = 1.0
+	ledger_panel.custom_minimum_size = Vector2(260, 420)
+	ledger_panel.add_theme_stylebox_override("panel", _panel_style(Color("#0e151d"), Color("#435363"), 10, 13))
+	body_layout.add_child(ledger_panel)
+
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ledger_panel.add_child(scroll)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 6)
+	scroll.add_child(column)
+
+	column.add_child(_label("CURRENT BUILD", 13, Color("#aebbc6"), true))
+	ledger_portrait = _texture(Vector2(0, 156))
+	ledger_portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_child(ledger_portrait)
+	ledger_name_label = _label("", 24, Color("#eff3f8"), true)
+	column.add_child(ledger_name_label)
+	ledger_role_label = _label("", 13, Color("#eaba38"), true, true)
+	column.add_child(ledger_role_label)
+
+	var stats := GridContainer.new()
+	stats.columns = 2
+	stats.add_theme_constant_override("h_separation", 7)
+	stats.add_theme_constant_override("v_separation", 6)
+	column.add_child(stats)
+	for key in ["Health", "Range", "Cooldown", "Movement"]:
+		var tile := PanelContainer.new()
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.add_theme_stylebox_override("panel", _panel_style(Color("#1c2631"), Color("#1c2631"), 8, 7))
+		stats.add_child(tile)
+		var pair := VBoxContainer.new()
+		pair.add_theme_constant_override("separation", 1)
+		tile.add_child(pair)
+		pair.add_child(_label(key, 11, Color("#aebbc6")))
+		var value := _label("", 17, Color("#eff3f8"), true, true)
+		pair.add_child(value)
+		stat_values[key] = value
+
+	ledger_stats_label = _label("", 12, Color("#aebbc6"), false, true)
+	column.add_child(ledger_stats_label)
+	ledger_ability_label = _label("", 13, Color("#e0e8ef"), false, true)
+	column.add_child(ledger_ability_label)
+	column.add_child(_label("CURRENT UPGRADES", 12, Color("#aebbc6"), true))
+	ledger_upgrades_label = _label("", 13, Color("#eff3f8"), false, true)
+	column.add_child(ledger_upgrades_label)
 
 
 # =========================================================
@@ -805,220 +601,93 @@ func create_upgrade_ledger() -> void:
 # =========================================================
 
 func show_current_character() -> void:
-
-	if GameState.selected_team.size() == 0:
+	if GameState.selected_team.is_empty():
 		return
-
+	if catchup_mode:
+		current_character_index = catchup_character_index
+	current_character_index = posmod(current_character_index, GameState.selected_team.size())
+	var member: CharacterData = GameState.selected_team[current_character_index]
+	var member_name := member.character_name
+	var completed := upgraded_this_round.has(member_name)
 
 	if catchup_mode:
-
-		current_character_index = (
-			catchup_character_index
-		)
-
-
-	if current_character_index < 0:
-
-		current_character_index = (
-			GameState.selected_team.size()
-			- 1
-		)
-
-
-	if current_character_index >= GameState.selected_team.size():
-
-		current_character_index = 0
-
-
-	var character = (
-		GameState.selected_team[
-			current_character_index
-		]
-	)
-
-
-	var character_name: String = (
-		character.character_name
-	)
-
-
-	character_name_label.text = (
-		character_name
-	)
-
-
-	# =====================================================
-	# CATCH-UP MODE
-	# =====================================================
-
-	if catchup_mode:
-
-		previous_character_button.disabled = true
-
-		next_character_button.disabled = true
-
-
-		progress_label.text = (
-			"REPLACEMENT CATCH-UP"
-			+ "   |   "
-			+ str(
-				GameState.replacement_upgrade_picks_remaining
-			)
-			+ " Pick(s) Remaining"
-		)
-
-
-		if current_choices.size() == 0:
-
-			current_choices = (
-				UpgradeDatabase.get_random_three(
-					character_name
-				)
-			)
-
-
+		progress_label.text = "REPLACEMENT CATCH-UP  •  %d pick(s) remaining" % GameState.replacement_upgrade_picks_remaining
+		if current_choices.is_empty():
+			current_choices = UpgradeDatabase.get_random_three(member_name)
 	else:
+		progress_label.text = "Character %d of %d  •  %d / %d complete%s" % [current_character_index + 1, GameState.selected_team.size(), upgraded_this_round.size(), GameState.selected_team.size(), "  •  UPGRADED THIS ROUND" if completed else ""]
+		if not choices_by_character.has(member_name):
+			choices_by_character[member_name] = UpgradeDatabase.get_random_three(member_name)
+		current_choices = choices_by_character[member_name]
 
-		previous_character_button.disabled = false
-
-		next_character_button.disabled = false
-
-
-		var completed_count: int = (
-			upgraded_this_round.size()
-		)
-
-
-		var status_text: String = ""
-
-
-		if upgraded_this_round.has(
-			character_name
-		):
-
-			status_text = (
-				"   -   UPGRADED THIS ROUND"
-			)
-
-
-		progress_label.text = (
-			"Character "
-			+ str(current_character_index + 1)
-			+ " of "
-			+ str(GameState.selected_team.size())
-			+ "   |   "
-			+ str(completed_count)
-			+ " / 4 Complete"
-			+ status_text
-		)
-
-
-		if not choices_by_character.has(
-			character_name
-		):
-
-			choices_by_character[
-				character_name
-			] = (
-				UpgradeDatabase.get_random_three(
-					character_name
-				)
-			)
-
-
-		current_choices = (
-			choices_by_character[
-				character_name
-			]
-		)
-
-
-	# =====================================================
-	# DISPLAY CHOICES
-	# =====================================================
-
-	for i in range(
-		upgrade_buttons.size()
-	):
-
-		var button = (
-			upgrade_buttons[i]
-		)
-
-
-		var shine = (
-			upgrade_shines[i]
-		)
-
-
+	# Order the actual offered cards by approved category, without changing the pool.
+	current_choices.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return _category_rank(str(a.get("type", ""))) < _category_rank(str(b.get("type", ""))))
+	_update_squad()
+	for i in range(upgrade_buttons.size()):
+		var button := upgrade_buttons[i]
+		var shine := upgrade_shines[i]
 		if i >= current_choices.size():
-
-			button.text = (
-				"NO UPGRADE"
-			)
-
 			button.disabled = true
-
+			button.tooltip_text = "No available upgrade"
 			shine.visible = false
-
-			apply_upgrade_button_style(
-				button,
-				"Neutral"
-			)
-
+			apply_upgrade_button_style(button, "Neutral")
+			upgrade_categories[i].text = ""
+			upgrade_titles[i].text = "NO UPGRADE"
+			upgrade_descriptions[i].text = ""
+			upgrade_icons[i].texture = null
+			upgrade_icon_frames[i].add_theme_stylebox_override("panel", _panel_style(Color("#0f1821"), NEUTRAL_BORDER_COLOR, 7, 6))
+			upgrade_content[i].modulate = Color.WHITE
 			continue
+		var upgrade: Dictionary = current_choices[i]
+		var kind := str(upgrade.get("type", ""))
+		var accent := _category_color(kind)
+		var id := str(upgrade.get("id", ""))
+		apply_upgrade_button_style(button, kind)
+		button.disabled = not catchup_mode and completed
+		button.tooltip_text = create_upgrade_text(upgrade)
+		shine.visible = kind == "Special" and not button.disabled
+
+		match kind:
+			"Special":
+				upgrade_categories[i].text = "SPECIAL • " + member_name.to_upper()
+				upgrade_icons[i].texture = member.battle_texture
+			"Class":
+				upgrade_categories[i].text = "CLASS • " + member.class_role.to_upper()
+				upgrade_icons[i].texture = CLASS_ICONS.get(id, CLASS_ICONS.get(member.class_role, null))
+			"Item":
+				var max_copies := int(upgrade.get("max_copies", 1))
+				var owned := 0
+				for saved in GameState.character_upgrades.get(member_name, []):
+					if saved.get("id", "") == id:
+						owned += 1
+				upgrade_categories[i].text = "EQUIPMENT • %s  •  %d/%d OWNED" % ["REPEATABLE" if max_copies > 1 else "ONE COPY", owned, max_copies]
+				upgrade_icons[i].texture = ITEM_ICONS.get(id, null)
+			_:
+				upgrade_categories[i].text = kind.to_upper()
+				upgrade_icons[i].texture = null
+		upgrade_categories[i].add_theme_color_override("font_color", accent)
+		upgrade_titles[i].text = str(upgrade.get("name", ""))
+		upgrade_descriptions[i].text = str(upgrade.get("description", ""))
+		upgrade_icon_frames[i].add_theme_stylebox_override("panel", _panel_style(Color("#231c13") if kind == "Special" else Color("#0f1821"), accent, 7, 6))
+		upgrade_content[i].modulate = Color("#d3d3d3") if button.disabled else Color.WHITE
+	update_upgrade_ledger(member)
 
 
-		var upgrade = (
-			current_choices[i]
-		)
+func _category_rank(kind: String) -> int:
+	match kind:
+		"Special": return 0
+		"Class": return 1
+		"Item": return 2
+		_: return 3
 
 
-		button.text = (
-			create_upgrade_text(
-				upgrade
-			)
-		)
-
-
-		var upgrade_type: String = (
-			str(
-				upgrade.get(
-					"type",
-					""
-				)
-			)
-		)
-
-
-		apply_upgrade_button_style(
-			button,
-			upgrade_type
-		)
-
-
-		shine.visible = (
-			upgrade_type == "Special"
-		)
-
-
-		if catchup_mode:
-
-			button.disabled = false
-
-
-		else:
-
-			button.disabled = (
-				upgraded_this_round.has(
-					character_name
-				)
-			)
-
-
-	update_upgrade_ledger(
-		character
-	)
+func _category_color(kind: String) -> Color:
+	match kind:
+		"Special": return SPECIAL_BORDER_COLOR
+		"Class": return CLASS_BORDER_COLOR
+		"Item": return ITEM_BORDER_COLOR
+		_: return NEUTRAL_BORDER_COLOR
 
 
 # =========================================================
@@ -1187,14 +856,14 @@ func create_card_style(
 
 
 	style.set_border_width_all(
-		2
+		1
 	)
 
 
-	style.corner_radius_top_left = 6
-	style.corner_radius_top_right = 6
-	style.corner_radius_bottom_left = 6
-	style.corner_radius_bottom_right = 6
+	style.corner_radius_top_left = 11
+	style.corner_radius_top_right = 11
+	style.corner_radius_bottom_left = 11
+	style.corner_radius_bottom_right = 11
 
 
 	style.content_margin_left = 8.0
@@ -1369,7 +1038,7 @@ func _on_upgrade_button_pressed(
 		GameState.replacement_upgrade_picks_remaining -= 1
 
 
-		current_choices.clear()
+		current_choices = []
 
 
 		if GameState.replacement_upgrade_picks_remaining > 0:
@@ -1517,7 +1186,7 @@ func move_to_next_unfinished_character() -> void:
 			)
 
 
-			current_choices.clear()
+			current_choices = []
 
 
 			show_current_character()
@@ -1721,218 +1390,35 @@ func auto_complete_remaining_upgrades() -> void:
 # UPDATE UPGRADE LEDGER
 # =========================================================
 
-func update_upgrade_ledger(
-	character: CharacterData
-) -> void:
-
+func update_upgrade_ledger(character: CharacterData) -> void:
 	if character == null:
 		return
+	var character_name := character.character_name
+	ledger_name_label.text = character_name
+	ledger_portrait.texture = character.battle_texture
+	ledger_role_label.text = "%s • %s" % [character.faction, character.class_role]
+	var preview_health := character.max_health
+	var preview_damage := character.damage
+	var preview_speed := character.move_speed
+	var preview_range := character.get_natural_attack_hexes()
+	var preview_cooldown := character.attack_cooldown
 
-
-	var character_name: String = (
-		character.character_name
-	)
-
-
-	ledger_name_label.text = (
-		character_name
-	)
-
-
-	# =====================================================
-	# BASE STATS
-	# =====================================================
-
-	var preview_health: int = (
-		character.max_health
-	)
-
-
-	var preview_damage: int = (
-		character.damage
-	)
-
-
-	var preview_speed: float = (
-		character.move_speed
-	)
-
-
-	var preview_range: float = (
-		character.attack_range
-	)
-
-
-	var preview_cooldown: float = (
-		character.attack_cooldown
-	)
-
-
-	# =====================================================
-	# APPLY SAVED UPGRADES
-	# =====================================================
-
-	if GameState.character_upgrades.has(
-		character_name
-	):
-
-		var upgrades = (
-			GameState.character_upgrades[
-				character_name
-			]
-		)
-
-
-		for upgrade in upgrades:
-
-			if upgrade.has(
-				"health_bonus"
-			):
-
-				preview_health += (
-					upgrade[
-						"health_bonus"
-					]
-				)
-
-
-			if upgrade.has(
-				"damage_bonus"
-			):
-
-				preview_damage += (
-					upgrade[
-						"damage_bonus"
-					]
-				)
-
-
-			if upgrade.has(
-				"move_speed_bonus"
-			):
-
-				preview_speed += (
-					upgrade[
-						"move_speed_bonus"
-					]
-				)
-
-
-			if upgrade.has(
-				"range_bonus"
-			):
-
-				preview_range += (
-					upgrade[
-						"range_bonus"
-					]
-				)
-
-
-			if upgrade.has(
-				"cooldown_reduction"
-			):
-
-				preview_cooldown -= (
-					upgrade[
-						"cooldown_reduction"
-					]
-				)
-
-
-				preview_cooldown = max(
-					MIN_ATTACK_COOLDOWN,
-					preview_cooldown
-				)
-
-
-			if upgrade.has(
-				"cooldown_multiplier"
-			):
-
-				preview_cooldown *= (
-					upgrade[
-						"cooldown_multiplier"
-					]
-				)
-
-
-				preview_cooldown = max(
-					MIN_ATTACK_COOLDOWN,
-					preview_cooldown
-				)
-
-
-	preview_cooldown = max(
-		MIN_ATTACK_COOLDOWN,
-		preview_cooldown
-	)
-
-
-	# =====================================================
-	# STATS TEXT
-	# =====================================================
-
-	ledger_stats_label.text = (
-		"Faction: "
-		+ character.faction
-		+ "\n"
-		+ "Class: "
-		+ character.class_role
-		+ "\n"
-		+ "HP: "
-		+ str(preview_health)
-		+ "\n"
-		+ "ATK: "
-		+ str(preview_damage)
-		+ "\n"
-		+ "Speed: "
-		+ str(
-			snapped(
-				preview_speed,
-				0.1
-			)
-		)
-		+ "\n"
-		+ "Range: "
-		+ str(
-			snapped(
-				preview_range,
-				0.1
-			)
-		)
-		+ "\n"
-		+ "CD: "
-		+ str(
-			snapped(
-				preview_cooldown,
-				0.01
-			)
-		)
-		+ "s"
-	)
-
-
-	# =====================================================
-	# STARTING ABILITY
-	# =====================================================
-
-	ledger_ability_label.text = (
-		get_starting_ability_text(
-			character
-		)
-	)
-
-
-	# =====================================================
-	# OWNED UPGRADES
-	# =====================================================
-
-	ledger_upgrades_label.text = (
-		get_owned_upgrade_text(
-			character_name
-		)
-	)
+	# Match permanent equipment effects from combat. Legacy pixel range is not
+	# basic attack reach. Temporary buffs, synergy, and in-round effects are excluded.
+	for upgrade in GameState.character_upgrades.get(character_name, []):
+		preview_health += int(upgrade.get("health_bonus", 0))
+		preview_damage += int(upgrade.get("damage_bonus", 0))
+		preview_speed += float(upgrade.get("move_speed_bonus", 0.0))
+		preview_range += int(upgrade.get("range_hex_bonus", 0))
+		preview_cooldown = maxf(MIN_ATTACK_COOLDOWN, preview_cooldown - float(upgrade.get("cooldown_reduction", 0.0)))
+	preview_cooldown = maxf(MIN_ATTACK_COOLDOWN, preview_cooldown)
+	stat_values["Health"].text = str(preview_health)
+	stat_values["Range"].text = "%d hex" % mini(preview_range, 8)
+	stat_values["Cooldown"].text = "%.2f s" % preview_cooldown
+	stat_values["Movement"].text = str(snappedf(preview_speed, 0.1))
+	ledger_stats_label.text = "ATK: %d  •  Base + equipment; before combat modifiers" % preview_damage
+	ledger_ability_label.text = "Starting ability: " + get_starting_ability_text(character)
+	ledger_upgrades_label.text = get_owned_upgrade_text(character_name)
 
 
 # =========================================================
@@ -2119,25 +1605,10 @@ func get_owned_upgrade_text(
 # =========================================================
 
 func update_timer_display() -> void:
-
 	if timer_label == null:
 		return
-
-
-	var seconds_left: int = (
-		int(
-			ceil(
-				GameState.between_round_time_left
-			)
-		)
-	)
-
-
-	timer_label.text = (
-		"TIME REMAINING: "
-		+ str(seconds_left)
-		+ "s"
-	)
+	var seconds_left := maxi(0, ceili(GameState.between_round_time_left))
+	timer_label.text = "%02d:%02d" % [int(seconds_left / 60.0), seconds_left % 60]
 
 
 # =========================================================
