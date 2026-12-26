@@ -595,8 +595,8 @@ func update_character_ledger(
 		character.move_speed
 	)
 
-	var preview_range: float = (
-		character.attack_range
+	var preview_range: int = (
+		character.get_natural_attack_hexes()
 	)
 
 	var preview_cooldown: float = (
@@ -654,14 +654,10 @@ func update_character_ledger(
 
 
 			if upgrade.has(
-				"range_bonus"
+				"range_hex_bonus"
 			):
 
-				preview_range += (
-					upgrade[
-						"range_bonus"
-					]
-				)
+				preview_range += int(upgrade["range_hex_bonus"])
 
 
 			if upgrade.has(
@@ -722,8 +718,8 @@ func update_character_ledger(
 		+ "Move Speed: "
 		+ str(preview_speed)
 		+ "\n"
-		+ "Range: "
-		+ str(preview_range)
+		+ "Range (hex): "
+		+ str(mini(preview_range, 8))
 		+ "\n"
 		+ "Attack Cooldown: "
 		+ "%.2f" % preview_cooldown
