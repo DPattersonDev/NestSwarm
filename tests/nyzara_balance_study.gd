@@ -26,7 +26,7 @@ func run() -> void:
 			num_shards = parts[1].to_int()
 		elif arg.begins_with("--nyzara-interval="):
 			trial_interval = arg.trim_prefix("--nyzara-interval=").to_float()
-	if profile not in ["variants", "base", "gear", "ai_diagnostics"] or shard_index < 0 or shard_index >= num_shards:
+	if profile not in ["variants", "base", "gear", "logged", "late", "ai_diagnostics"] or shard_index < 0 or shard_index >= num_shards:
 		push_error("Invalid study profile/shard")
 		quit(2)
 		return
@@ -36,6 +36,16 @@ func run() -> void:
 		quit(0)
 		return
 	var cases: Array[Dictionary] = []
+	if profile in ["logged", "late"]:
+		# The real M1 opening rosters; opponent gear and formations are controlled
+		# fixtures, not a claim to reconstruct David's unknown actual choices.
+		var candidates := ["Nyzara", "Syrra", "Noctren"] if profile == "logged" else ["Nyzara", "Syrra"]
+		for candidate in candidates:
+			var cards := ["up_armored", "up_armored"] if profile == "logged" else ["up_armored", "kinetic_overcharge", "targeting_system", "up_armored"]
+			var counter_cards := ["kinetic_overcharge", "kinetic_overcharge"] if profile == "logged" else cards.duplicate()
+			cases.append({"candidate": candidate, "counter": "logged_m1", "item": "armor2" if profile == "logged" else "late4",
+				"a": ["Ignivar", "Mordrax", "Virex", candidate], "b": ["Droven", "Veyra", "Nyxis", "Tarsik"],
+				"upgrades_a": {candidate: cards}, "upgrades_b": {"Nyxis": counter_cards}})
 	for counter in OPPONENTS:
 		if profile == "variants":
 			for candidate in VARIANTS:
@@ -43,7 +53,7 @@ func run() -> void:
 		elif profile == "base":
 			for candidate in ["Nyzara", "Syrra", "Noctren"]:
 				cases.append(study_case(candidate, counter, "none"))
-		else:
+		elif profile == "gear":
 			for candidate in ["Nyzara", "Syrra"]:
 				for item in ["kinetic_overcharge", "rapid_cycle_mechanism"]:
 					cases.append(study_case(candidate, counter, item))
