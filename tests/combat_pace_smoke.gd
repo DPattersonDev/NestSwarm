@@ -41,8 +41,30 @@ func run() -> void:
 	Pace.restore(999)
 	check(is_equal_approx(Engine.time_scale, 1.2), "Previous time scale not restored")
 	Engine.time_scale = original
+	# Actual difficulty menu selection: starts at 100%, stores 75% for future
+	# rounds, but does not change engine time during the draft.
+	var menu = load("res://Scene/AIChallenge.tscn").instantiate()
+	root.add_child(menu)
+	current_scene = menu
+	var picker: OptionButton = menu.find_child("CombatPacePicker", true, false)
+	check(picker != null and picker.item_count == 3 and picker.selected == 0, "Pace picker defaults to normal")
+	if picker != null:
+		picker.select(2)
+	menu._on_difficulty_selected("easy")
+	await process_frame
+	await process_frame
+	var match_state = root.get_node("GameState")
+	check(is_equal_approx(match_state.ai_combat_preview_pace, 0.75), "Menu did not persist selected pace")
+	check(is_equal_approx(Engine.time_scale, original), "Draft menu time was scaled")
+	match_state.reset_match()
+	check(is_equal_approx(match_state.ai_combat_preview_pace, 0.75), "Match reset discarded selected pace")
+	if is_instance_valid(current_scene):
+		current_scene.queue_free()
+		await process_frame
 	setup_state()
-	var battle = make_battle(0.75)
+	check(is_equal_approx(match_state.ai_combat_preview_pace, 1.0), "Standard match inherited AI preview")
+	match_state.configure_ai_challenge("easy", 0.75)
+	var battle = make_battle(0.0)
 	check(is_equal_approx(Engine.time_scale, original * 0.75), "Debug local battle did not opt in")
 	await physics_frame
 	await physics_frame
