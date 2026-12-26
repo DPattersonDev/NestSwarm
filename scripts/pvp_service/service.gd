@@ -63,6 +63,9 @@ func start_server(provisioned: Dictionary, rating_path: String, port: int = PORT
 	accounts = provisioned.duplicate()
 	wins_needed = local_test_wins
 	server_mode = true
+	# A dedicated authority does not permit client-to-client RPC relaying.
+	if multiplayer is SceneMultiplayer:
+		multiplayer.server_relay = false
 	multiplayer.multiplayer_peer = peer
 	return OK
 

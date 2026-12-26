@@ -74,6 +74,7 @@ func run() -> void:
 		Engine.max_physics_steps_per_frame = 24
 		service.match_settled.connect(_settled)
 		check(service.start_server(accounts, rating_file, port, test_wins) == OK, "Server start")
+		check(not service.multiplayer.server_relay, "Dedicated authority disables client relay")
 		print("LOCAL SERVICE TEST READY")
 		return
 
@@ -206,9 +207,18 @@ func _event(event: Dictionary) -> void:
 					check(verified_upgrade_rounds >= 2, "Both modes exercised server-owned between-round decisions")
 				print("LOCAL SERVICE CLIENT ", role, " PASS rank=", event.rating, " winner_slot=", event.winner, " rounds=", verified_rounds, " upgrade_rounds=", verified_upgrade_rounds)
 				done = true
-				quit(0 if failures == 0 else 1)
+				_finish_client()
 		_:
 			check(false, "Unexpected event: " + str(event))
+
+
+func _finish_client() -> void:
+	# Let the reliable match result acknowledgement flush; close the actual peer
+	# before exiting, rather than dropping the process while packets are in flight.
+	await create_timer(0.25).timeout
+	service.multiplayer.multiplayer_peer.close()
+	await process_frame
+	quit(0 if failures == 0 else 1)
 
 
 func _snapshot_received(id: String, snapshot_epoch: int, seq: int, units: Array) -> void:
