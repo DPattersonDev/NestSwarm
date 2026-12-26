@@ -37,6 +37,20 @@ func item(db, id: String) -> Dictionary:
 	return {}
 
 
+func click(button: Button) -> void:
+	var at := button.get_global_rect().get_center()
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		root.push_input(event, true)
+		await process_frame
+		await process_frame
+
+
 func run() -> void:
 	root.size = Vector2i(1152, 760)
 	var state = root.get_node("GameState")
@@ -52,9 +66,7 @@ func run() -> void:
 	check(screen.squad_buttons.size() == 4, "All four selected squad slots are real")
 	check(screen.upgrade_buttons.size() == 3, "Three actual upgrade choices")
 	screen.choices_by_character["Veltrix"] = [item(db, "rapid_cycle_mechanism"), db.class_upgrades["Marksman"][0], db.get_special("Veltrix")]
-	screen.squad_buttons[2].pressed.emit()
-	await process_frame
-	await process_frame
+	await click(screen.squad_buttons[2])
 	check(screen.current_character_index == 2, "Squad slot navigation")
 	check(screen.upgrade_titles[0].text == "Toxic Barrage" and screen.upgrade_titles[1].text == "Ricochet Round" and screen.upgrade_titles[2].text == "Rapid Cycle Mechanism", "Approved category and live offer order")
 	check(screen.upgrade_icons[0].texture == state.selected_team[2].battle_texture, "Special uses actual character art")
@@ -72,7 +84,7 @@ func run() -> void:
 	screen.squad_buttons[0].pressed.emit()
 	screen.squad_buttons[2].pressed.emit()
 	check(screen.upgrade_titles[0].text == "Toxic Barrage", "Offers preserved after browsing another squad slot")
-	screen.upgrade_buttons[2].pressed.emit()
+	await click(screen.upgrade_buttons[2])
 	check(state.character_upgrades["Veltrix"].size() == 3, "Selecting one card adds exactly one upgrade")
 	check(screen.upgraded_this_round.has("Veltrix"), "Normal pick marked complete")
 	screen.squad_buttons[2].pressed.emit()

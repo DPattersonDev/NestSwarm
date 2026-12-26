@@ -624,7 +624,9 @@ func show_current_character() -> void:
 
 	# Order the actual offered cards by approved category, without changing the pool.
 	current_choices.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return _category_rank(str(a.get("type", ""))) < _category_rank(str(b.get("type", ""))))
+		var rank_a := _category_rank(str(a.get("type", "")))
+		var rank_b := _category_rank(str(b.get("type", "")))
+		return rank_a < rank_b if rank_a != rank_b else str(a.get("id", "")) < str(b.get("id", "")))
 	_update_squad()
 	for i in range(upgrade_buttons.size()):
 		var button := upgrade_buttons[i]
