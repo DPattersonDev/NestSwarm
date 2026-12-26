@@ -6,7 +6,7 @@ This is a **separate development service**, bound strictly to `127.0.0.1`. The s
 
 - A dedicated headless Godot process with two separate matchmaking queues: casual and ranked. One authenticated account can hold one session/queue/match at a time; ranked pairing uses server-owned Elo and widens rating range over waiting time.
 - Local accounts are provisioned via an operator-owned JSON file (never commit real credentials). The service checks the supplied test token and build, rejects unauthenticated/duplicate/stale requests, validates four distinct character names, cells and server-owned upgrade offers with the existing PvP rules. Other players' team/formation/choices stay private until both lock in.
-- The dedicated process runs the **existing PvP battle scene and combat logic**; clients submit decisions, never damage/health, ratings or winner claims. Clients receive authoritative state snapshots and results. Teams remain fixed after round 1 as in existing private PvP; each subsequent planning round offers one upgrade per character. Default first to 3 wins, maximum 9 rounds (then leading score wins or draw).
+- The dedicated process runs the **existing PvP battle scene and combat logic**; clients submit decisions, never damage/health, ratings or winner claims. Clients receive authoritative state snapshots and results; compact fixed-field snapshots avoid repeatedly serializing keys in each unreliable packet. Teams remain fixed after round 1 as in existing private PvP; each subsequent planning round offers one upgrade per character. Default first to 3 wins, maximum 9 rounds (then leading score wins or draw).
 - A single-process persistent rating store uses same-directory atomic replacement, records unique server-generated match IDs, and refuses conflicting duplicate results. Ranked applies provisional 1000-start Elo; casual never changes rating. If settlement fails, matchmaking pauses instead of claiming rating credit.
 - One match executes at a time because the existing combat depends on global GameState. Additional players can wait in separate queues. No reconnect or host migration. Before combat, a leave/disconnect cancels unrated. After combat begins, voluntary or disconnect forfeits award the remaining side; planning timeout with one ready after combat is a forfeit, otherwise cancellation. No public ban/penalty policy is implied.
 
@@ -27,7 +27,7 @@ The service runner deliberately offers no non-loopback bind option. The low-leve
 godot --headless --path . --script res://tests/pvp_service_rating_store_smoke.gd
 ```
 
-For a real three-process integration test, create a fresh test account JSON file containing `a` and `b` (distinct random tokens), and a new unused rating-file path. Use matching tokens in the two client processes. The test runner uses first-to-one **only for shorter natural combat tests** and accelerates physics without forcing a winner. Normal service runner defaults to first-to-three. Launch server first and wait for `LOCAL SERVICE TEST READY`, then both clients within 15 seconds:
+For a real three-process integration test, create a fresh test account JSON file containing `a` and `b` (distinct random tokens), and a new unused rating-file path. Use matching tokens in the two client processes. The test runner uses first-to-two **only for shorter natural combat tests** and accelerates physics without forcing a winner. Normal service runner defaults to first-to-three. Launch server first and wait for `LOCAL SERVICE TEST READY`, then both clients within 15 seconds:
 
 ```sh
 godot --headless --path . --script res://tests/pvp_service_network.gd -- --role=server --accounts=/path/to/local-accounts.json --ratings=/path/to/fresh-test-ratings.json --port=24569
@@ -35,7 +35,7 @@ godot --headless --path . --script res://tests/pvp_service_network.gd -- --role=
 godot --headless --path . --script res://tests/pvp_service_network.gd -- --role=b --token=<b-test-token> --port=24569
 ```
 
-Both clients exercise authentication, mixed queue isolation, cancellation, formation validation, private lock-ins, authority snapshots, natural results, casual vs ranked credit, and server-side persisted duplicate-result checks. No external network or deployment is exercised.
+Both clients exercise authentication, mixed queue isolation, cancellation, formation validation, private lock-ins, authority snapshots, natural multi-round results, server-owned inter-round upgrade offers and rejection of forged upgrade indices, casual vs ranked credit, and server-side persisted duplicate-result checks. No external network or deployment is exercised.
 
 ## Required before real online modes
 

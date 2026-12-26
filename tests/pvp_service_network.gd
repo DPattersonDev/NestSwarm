@@ -1,6 +1,6 @@
 extends SceneTree
 ## Run 3 separate processes: server, a, b (see LOCAL_PVP_SERVICE.md).
-## Test server uses first-to-one for shorter natural combats, never a forced winner.
+## Test server uses first-to-two for shorter natural combats, never a forced winner.
 const Service = preload("res://scripts/pvp_service/service.gd")
 const RatingStore = preload("res://scripts/pvp_service/rating_store.gd")
 var service
@@ -19,6 +19,10 @@ var epoch := -1
 var slot := 0
 var valid_decision: Dictionary = {}
 var deliberate_errors := 0
+var expected_errors := 0
+var test_wins := 2
+var required_wins := 2
+var verified_upgrade_rounds := 0
 var saw_snapshot := false
 var saw_round_result := false
 var verified_rounds := 0
@@ -36,6 +40,7 @@ func _initialize() -> void:
 		elif arg.begins_with("--accounts="): account_file = arg.trim_prefix("--accounts=")
 		elif arg.begins_with("--ratings="): rating_file = arg.trim_prefix("--ratings=")
 		elif arg.begins_with("--port="): port = int(arg.trim_prefix("--port="))
+		elif arg.begins_with("--test-wins="): test_wins = int(arg.trim_prefix("--test-wins="))
 	call_deferred("run")
 
 
@@ -68,7 +73,7 @@ func run() -> void:
 		Engine.physics_ticks_per_second = 180
 		Engine.max_physics_steps_per_frame = 24
 		service.match_settled.connect(_settled)
-		check(service.start_server(accounts, rating_file, port, 1) == OK, "Server start")
+		check(service.start_server(accounts, rating_file, port, test_wins) == OK, "Server start")
 		print("LOCAL SERVICE TEST READY")
 		return
 
@@ -101,7 +106,7 @@ func _event(event: Dictionary) -> void:
 				service.authenticate.rpc_id(1, Service.BUILD, role, token)
 			elif phase == "invalid_decisions":
 				deliberate_errors += 1
-				if deliberate_errors == 3:
+				if deliberate_errors == expected_errors:
 					phase = "await_lock"
 					service.submit_decision.rpc_id(1, match_id, epoch, valid_decision)
 			else:
@@ -128,6 +133,7 @@ func _event(event: Dictionary) -> void:
 			match_id = event.match_id
 			epoch = int(event.epoch)
 			slot = int(event.slot)
+			required_wins = int(event.wins_needed)
 			sequence = -1
 			saw_snapshot = false
 			saw_round_result = false
@@ -140,9 +146,13 @@ func _event(event: Dictionary) -> void:
 				check(event.offers[character].size() > 0, "Server-owned upgrade choices present")
 				picks[character] = 0
 			valid_decision = {"team": team, "cells": cells, "picks": picks}
+			if int(event.round) > 1:
+				check(event.team.size() == 4 and event.offers.size() == 4, "Round two retains team and gets per-character upgrade offers")
+				verified_upgrade_rounds += 1
 			if role == "a" and int(event.round) == 1:
 				phase = "invalid_decisions"
 				deliberate_errors = 0
+				expected_errors = 3
 				# Bad epoch, duplicate cell, and fabricated stats/result input.
 				service.submit_decision.rpc_id(1, match_id, epoch - 1, valid_decision)
 				var bad := valid_decision.duplicate(true)
@@ -151,6 +161,16 @@ func _event(event: Dictionary) -> void:
 				bad = valid_decision.duplicate(true)
 				bad["rating"] = 99999
 				bad["winner"] = slot
+				service.submit_decision.rpc_id(1, match_id, epoch, bad)
+			elif role == "a":
+				phase = "invalid_decisions"
+				deliberate_errors = 0
+				expected_errors = 2
+				var bad := valid_decision.duplicate(true)
+				bad.picks[bad.team[0]] = 999
+				service.submit_decision.rpc_id(1, match_id, epoch, bad)
+				bad = valid_decision.duplicate(true)
+				bad.team[0] = "Mordrax"
 				service.submit_decision.rpc_id(1, match_id, epoch, bad)
 			else:
 				phase = "await_lock"
@@ -181,8 +201,10 @@ func _event(event: Dictionary) -> void:
 				if int(event.winner) > 0:
 					expected += 16 if int(event.winner) == int(event.slot) else -16
 				check(int(event.rating) == expected, "Only server's ranked result changes Elo")
-				check(verified_rounds >= 2, "Both modes used real authority rounds")
-				print("LOCAL SERVICE CLIENT ", role, " PASS rank=", event.rating, " winner_slot=", event.winner)
+				check(verified_rounds >= 2 * required_wins, "Both modes used real authority rounds")
+				if required_wins >= 2:
+					check(verified_upgrade_rounds >= 2, "Both modes exercised server-owned between-round decisions")
+				print("LOCAL SERVICE CLIENT ", role, " PASS rank=", event.rating, " winner_slot=", event.winner, " rounds=", verified_rounds, " upgrade_rounds=", verified_upgrade_rounds)
 				done = true
 				quit(0 if failures == 0 else 1)
 		_:
@@ -217,6 +239,8 @@ func _settled(record: Dictionary) -> void:
 	check(retry.get("duplicate", false) and [saved.rating("a"), saved.rating("b")] == before, "Repeated result cannot double-award")
 	check(saved.settle(ranked.match_id, ranked.mode, ranked.accounts[0], ranked.accounts[1], (int(ranked.winner) + 1) % 3, ranked.score, ranked.reason).is_empty(), "Conflicting duplicate rejected")
 	check(before[0] + before[1] == 2000, "Ranked rating is conserved")
+	check(service.snapshot_payload_bytes_max > 0 and service.snapshot_payload_bytes_max < 1200, "Compact snapshots below wire packet budget")
+	print("LOCAL SERVICE max packed snapshot bytes=", service.snapshot_payload_bytes_max)
 	finished_at = Time.get_ticks_msec() + 1500
 
 

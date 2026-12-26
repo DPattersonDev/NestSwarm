@@ -29,6 +29,7 @@ var active: Dictionary = {} # one battle at a time; GameState is global
 var battle
 var wins_needed := MATCH_WINS
 var snapshot_sequence := 0
+var snapshot_payload_bytes_max := 0
 var last_snapshot_at := 0
 var settled_count := 0
 
@@ -119,9 +120,15 @@ func client_event(event: Dictionary) -> void:
 
 
 @rpc("authority", "call_remote", "unreliable_ordered", 1)
-func client_snapshot(match_id: String, epoch: int, sequence: int, units: Array) -> void:
-	if not server_mode:
-		snapshot_received.emit(match_id, epoch, sequence, units)
+func client_snapshot(match_id: String, epoch: int, sequence: int, packed: Array) -> void:
+	if server_mode or packed.size() > 8:
+		return
+	var units: Array = []
+	for row in packed:
+		if not row is Array or row.size() != 9:
+			return
+		units.append({"id": "%d:%s" % [row[0], row[1]], "team": row[0], "character": row[1], "position": row[2], "hp": row[3], "max_hp": row[4], "shield": row[5], "alive": row[6], "facing": row[7], "pose": row[8]})
+	snapshot_received.emit(match_id, epoch, sequence, units)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -346,6 +353,15 @@ func _snapshot() -> Array:
 	return result
 
 
+func _wire_snapshot(units: Array) -> Array:
+	# Do not serialize 8 copies of every dictionary key in each unreliable
+	# packet. Compact fixed fields keep the 4v4 snapshot below the ENet MTU.
+	var packed: Array = []
+	for unit in units:
+		packed.append([unit.team, unit.character, unit.position, unit.hp, unit.max_hp, unit.shield, unit.alive, unit.facing, unit.pose])
+	return packed
+
+
 func _round_finished(winner: int) -> void:
 	if active.is_empty() or active.phase != "battle" or winner not in [0, 1, 2]:
 		return
@@ -458,9 +474,10 @@ func _process(_delta: float) -> void:
 	elif active.phase == "battle" and now - last_snapshot_at >= SNAPSHOT_MS:
 		last_snapshot_at = now
 		snapshot_sequence += 1
-		var units := _snapshot()
+		var packed := _wire_snapshot(_snapshot())
+		snapshot_payload_bytes_max = maxi(snapshot_payload_bytes_max, var_to_bytes(packed).size())
 		for peer in active.peers:
 			if multiplayer.get_peers().has(peer):
-				client_snapshot.rpc_id(peer, active.id, active.epoch, snapshot_sequence, units)
+				client_snapshot.rpc_id(peer, active.id, active.epoch, snapshot_sequence, packed)
 	elif active.phase == "round_result" and now >= int(active.deadline):
 		_next_round()
