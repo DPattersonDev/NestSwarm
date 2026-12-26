@@ -28,7 +28,7 @@ func _ready() -> void:
 	panel.add_child(column)
 
 	var title := Label.new()
-	title.text = "AI CHALLENGE"
+	title.text = "PLAY VS AI"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 34)
 	title.add_theme_color_override("font_color", Color("#ffe4ae"))
@@ -50,10 +50,10 @@ func _ready() -> void:
 		column.add_child(button)
 
 	var back := Button.new()
-	back.text = "BACK TO MAIN MENU"
+	back.text = "BACK TO PLAY"
 	back.custom_minimum_size = BUTTON_SIZE
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(func(): get_tree().change_scene_to_file("res://Scene/MainMenu.tscn"))
+	back.pressed.connect(func(): get_tree().change_scene_to_file("res://Scene/PlayMenu.tscn"))
 	column.add_child(back)
 
 func _on_difficulty_selected(difficulty: String) -> void:

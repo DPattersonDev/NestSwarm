@@ -105,11 +105,11 @@ func setup(character: CharacterData, card_size: Vector2 = Vector2(200, 202), ope
 	add_child(stats_panel)
 
 	var stats := Label.new()
-	stats.text = "HP %d   ATK %d   SPD %d\nRNG %d    CD %.2fs" % [
+	stats.text = "HP %d   ATK %d   SPD %d\nRNG %d hex  CD %.2fs" % [
 		character.max_health,
 		character.damage,
 		int(character.move_speed),
-		int(character.attack_range),
+		character.get_natural_attack_hexes(),
 		character.attack_cooldown
 	]
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -97,6 +97,7 @@ var ledger_title: Label
 var ledger_info: Label
 var ledger_traits: Label
 var ledger_upgrades: Label
+var placement_overview: Array[CanvasItem] = []
 
 
 # =========================================================
@@ -206,9 +207,10 @@ func create_placement_ui() -> void:
 	mini.size = Vector2(220, 215)
 	mini.snapshot = GameState.get_visible_enemy_history()
 	add_child(mini)
+	placement_overview.append(mini)
 	_ui_label("YOUR TEAM ↑", Vector2(24, 630), 16)
-	_ui_label("Your next move", Vector2(745, 425), 22)
-	_ui_label("Drag a teammate onto an empty hex.\nYour four starting rows are below.\nFour hexes in every row.\nEnemy positions stay hidden.", Vector2(745, 465), 16)
+	placement_overview.append(_ui_label("Your next move", Vector2(745, 425), 22))
+	placement_overview.append(_ui_label("Drag a teammate onto an empty hex.\nYour four starting rows are below.\nFour hexes in every row.\nEnemy positions stay hidden.", Vector2(745, 465), 16))
 	for cell in layout.all_cells():
 		var button = preload("res://scripts/hex_placement_tile.gd").new()
 		button.placement_ui = self
@@ -265,13 +267,19 @@ func create_placement_ui() -> void:
 	start_round_button.pressed.connect(_on_start_round_pressed)
 	add_child(start_round_button)
 	trait_bar_label = _ui_label("", Vector2(745, 590), 13)
+	placement_overview.append(trait_bar_label)
 	create_character_ledger()
 	var details := Button.new()
 	details.position = Vector2(880, 110)
 	details.size = Vector2(180, 34)
+	details.name = "CharacterDetailsToggle"
 	details.text = "Character details"
 	details.pressed.connect(func():
-		get_node("CharacterLedger").visible = not get_node("CharacterLedger").visible
+		var panel: PanelContainer = get_node("CharacterLedger")
+		panel.visible = not panel.visible
+		for overview in placement_overview:
+			overview.visible = not panel.visible
+		details.text = "Back to formation" if panel.visible else "Character details"
 	)
 	add_child(details)
 
@@ -306,15 +314,18 @@ func create_character_ledger() -> void:
 	)
 
 
-	ledger_panel.position = Vector2(
-		790,
-		120
-	)
-
-	ledger_panel.size = Vector2(
-		330,
-		565
-	)
+	ledger_panel.position = Vector2(745, 154)
+	ledger_panel.size = Vector2(360, 530)
+	ledger_panel.clip_contents = true
+	var ledger_style := StyleBoxFlat.new()
+	ledger_style.bg_color = Color("#171e2b")
+	ledger_style.border_color = Color("#836347")
+	ledger_style.set_border_width_all(1)
+	ledger_style.content_margin_left = 10.0
+	ledger_style.content_margin_right = 10.0
+	ledger_style.content_margin_top = 10.0
+	ledger_style.content_margin_bottom = 10.0
+	ledger_panel.add_theme_stylebox_override("panel", ledger_style)
 
 
 	# =====================================================
@@ -359,10 +370,7 @@ func create_character_ledger() -> void:
 	var ledger_scroll = ScrollContainer.new()
 
 
-	ledger_scroll.custom_minimum_size = Vector2(
-		315,
-		515
-	)
+	ledger_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 
 	ledger_scroll.horizontal_scroll_mode = (
@@ -387,10 +395,7 @@ func create_character_ledger() -> void:
 	var ledger_container = VBoxContainer.new()
 
 
-	ledger_container.custom_minimum_size = Vector2(
-		295,
-		0
-	)
+	ledger_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 	ledger_scroll.add_child(
@@ -595,8 +600,8 @@ func update_character_ledger(
 		character.move_speed
 	)
 
-	var preview_range: float = (
-		character.attack_range
+	var preview_range: int = (
+		character.get_natural_attack_hexes()
 	)
 
 	var preview_cooldown: float = (
@@ -654,14 +659,10 @@ func update_character_ledger(
 
 
 			if upgrade.has(
-				"range_bonus"
+				"range_hex_bonus"
 			):
 
-				preview_range += (
-					upgrade[
-						"range_bonus"
-					]
-				)
+				preview_range += int(upgrade["range_hex_bonus"])
 
 
 			if upgrade.has(
@@ -722,8 +723,8 @@ func update_character_ledger(
 		+ "Move Speed: "
 		+ str(preview_speed)
 		+ "\n"
-		+ "Range: "
-		+ str(preview_range)
+		+ "Range (hex): "
+		+ str(mini(preview_range, 8))
 		+ "\n"
 		+ "Attack Cooldown: "
 		+ "%.2f" % preview_cooldown
