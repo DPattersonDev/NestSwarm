@@ -22,7 +22,7 @@ func run() -> void:
 			run_seed = int(arg.trim_prefix("--seed="))
 		elif arg.begins_with("--timeout="):
 			timeout_seconds = maxf(5.0, float(arg.trim_prefix("--timeout=")))
-	if profile not in ["baseline", "equipment", "sample"]:
+	if profile not in ["baseline", "equipment", "sample", "reach"]:
 		push_error("Unknown benchmark profile: " + profile)
 		quit(2)
 		return
@@ -44,6 +44,12 @@ func run() -> void:
 		scenarios = [scenario("control", BALANCED_A, BALANCED_B)]
 		for id in ["up_armored", "kinetic_overcharge", "rapid_cycle_mechanism"]:
 			scenarios.append(scenario(id + " x2", BALANCED_A, BALANCED_B, {"Veltrix": [id, id]}))
+	elif profile == "reach":
+		scenarios = [
+			scenario("reach control", BALANCED_A, BALANCED_B),
+			scenario("long reach trial", BALANCED_A, BALANCED_B, {}, {"Veltrix": 4, "Thesira": 3}),
+			scenario("short reach trial", BALANCED_A, BALANCED_B, {}, {"Veltrix": 2, "Thesira": 1})
+		]
 	else:
 		# Deterministic seeded samples are disjoint; each draft reruns on both sides.
 		seed(run_seed)
@@ -56,7 +62,8 @@ func run() -> void:
 	for index in range(scenarios.size()):
 		var spec: Dictionary = scenarios[index]
 		for swap in [false, true]:
-			var result: Dictionary = await play_round(spec, swap, run_seed + index)
+			var scenario_seed := run_seed if profile in ["equipment", "reach"] else run_seed + index
+			var result: Dictionary = await play_round(spec, swap, scenario_seed)
 			if result.is_empty():
 				quit(2)
 				return
@@ -65,15 +72,19 @@ func run() -> void:
 	print_summary()
 	quit(0)
 
-func scenario(label: String, a: Array, b: Array, upgrades_a: Dictionary = {}) -> Dictionary:
-	return {"label": label, "a": a, "b": b, "upgrades_a": upgrades_a}
+func scenario(label: String, a: Array, b: Array, upgrades_a: Dictionary = {}, reach_a: Dictionary = {}) -> Dictionary:
+	return {"label": label, "a": a, "b": b, "upgrades_a": upgrades_a, "reach_a": reach_a}
 
-func team_from_names(names: Array) -> Array[CharacterData]:
+func team_from_names(names: Array, reach_override: Dictionary = {}) -> Array[CharacterData]:
 	var team: Array[CharacterData] = []
 	for character_name in names:
 		var data := load("res://Data/%s.tres" % character_name) as CharacterData
 		if data == null:
 			return []
+		if reach_override.has(character_name):
+			# Trial resource is isolated; never mutate the cached roster resource.
+			data = data.duplicate() as CharacterData
+			data.attack_reach_hexes = int(reach_override[character_name])
 		team.append(data)
 	return team
 
@@ -124,7 +135,7 @@ func start_stats(game: Node) -> Dictionary:
 
 func play_round(spec: Dictionary, swap: bool, seed_value: int) -> Dictionary:
 	seed(seed_value)
-	var a := team_from_names(spec.a)
+	var a := team_from_names(spec.a, spec.reach_a)
 	var b := team_from_names(spec.b)
 	if a.size() != 4 or b.size() != 4:
 		push_error("Invalid benchmark roster")
@@ -172,6 +183,7 @@ func play_round(spec: Dictionary, swap: bool, seed_value: int) -> Dictionary:
 			survivors[side] += 1
 	var result := {
 		"scenario": spec.label, "seed": seed_value, "swapped": swap,
+		"reach_overrides": spec.reach_a,
 		"team_1": names_for(state.selected_team), "team_2": names_for(a if swap else b),
 		"winner_side": winner, "winner_draft": "draw_or_timeout" if winner == 0 else ("A" if (winner == 1) != swap else "B"),
 		"seconds": snappedf(float(Time.get_ticks_msec() - begin) / 1000.0, 0.01),
