@@ -1,0 +1,371 @@
+{
+  "Veyra": {
+    "source": "Veyra_candidate_atlas.png",
+    "output": "Veyra_review_aligned.png",
+    "cell": [
+      560,
+      460
+    ],
+    "baseline": 430,
+    "poses": [
+      {
+        "pose": 1,
+        "source_bounds": [
+          6,
+          47,
+          410,
+          409
+        ],
+        "destination": [
+          64,
+          68
+        ],
+        "opaque_pixels": 56515
+      },
+      {
+        "pose": 2,
+        "source_bounds": [
+          435,
+          57,
+          770,
+          409
+        ],
+        "destination": [
+          50,
+          78
+        ],
+        "opaque_pixels": 58793
+      },
+      {
+        "pose": 3,
+        "source_bounds": [
+          870,
+          59,
+          1298,
+          409
+        ],
+        "destination": [
+          41,
+          80
+        ],
+        "opaque_pixels": 58027
+      },
+      {
+        "pose": 4,
+        "source_bounds": [
+          1302,
+          60,
+          1774,
+          409
+        ],
+        "destination": [
+          30,
+          81
+        ],
+        "opaque_pixels": 58922
+      },
+      {
+        "pose": 5,
+        "source_bounds": [
+          1,
+          505,
+          466,
+          854
+        ],
+        "destination": [
+          59,
+          81
+        ],
+        "opaque_pixels": 58248
+      },
+      {
+        "pose": 6,
+        "source_bounds": [
+          453,
+          503,
+          867,
+          854
+        ],
+        "destination": [
+          68,
+          79
+        ],
+        "opaque_pixels": 57888
+      },
+      {
+        "pose": 7,
+        "source_bounds": [
+          892,
+          490,
+          1290,
+          854
+        ],
+        "destination": [
+          63,
+          66
+        ],
+        "opaque_pixels": 57308
+      },
+      {
+        "pose": 8,
+        "source_bounds": [
+          1345,
+          491,
+          1749,
+          854
+        ],
+        "destination": [
+          73,
+          67
+        ],
+        "opaque_pixels": 56929
+      }
+    ]
+  },
+  "Mavros": {
+    "source": "Mavros_candidate_atlas.png",
+    "output": "Mavros_review_aligned.png",
+    "cell": [
+      560,
+      460
+    ],
+    "baseline": 430,
+    "poses": [
+      {
+        "pose": 1,
+        "source_bounds": [
+          44,
+          8,
+          375,
+          421
+        ],
+        "destination": [
+          102,
+          17
+        ],
+        "opaque_pixels": 45931
+      },
+      {
+        "pose": 2,
+        "source_bounds": [
+          451,
+          38,
+          814,
+          420
+        ],
+        "destination": [
+          66,
+          48
+        ],
+        "opaque_pixels": 47567
+      },
+      {
+        "pose": 3,
+        "source_bounds": [
+          907,
+          31,
+          1321,
+          421
+        ],
+        "destination": [
+          78,
+          40
+        ],
+        "opaque_pixels": 51071
+      },
+      {
+        "pose": 4,
+        "source_bounds": [
+          1363,
+          62,
+          1772,
+          420
+        ],
+        "destination": [
+          91,
+          72
+        ],
+        "opaque_pixels": 49641
+      },
+      {
+        "pose": 5,
+        "source_bounds": [
+          35,
+          491,
+          426,
+          869
+        ],
+        "destination": [
+          93,
+          52
+        ],
+        "opaque_pixels": 51998
+      },
+      {
+        "pose": 6,
+        "source_bounds": [
+          458,
+          470,
+          871,
+          868
+        ],
+        "destination": [
+          73,
+          32
+        ],
+        "opaque_pixels": 52085
+      },
+      {
+        "pose": 7,
+        "source_bounds": [
+          955,
+          460,
+          1287,
+          868
+        ],
+        "destination": [
+          126,
+          22
+        ],
+        "opaque_pixels": 48458
+      },
+      {
+        "pose": 8,
+        "source_bounds": [
+          1374,
+          452,
+          1706,
+          866
+        ],
+        "destination": [
+          102,
+          16
+        ],
+        "opaque_pixels": 45983
+      }
+    ]
+  },
+  "Brontis": {
+    "source": "Brontis_candidate_atlas.png",
+    "output": "Brontis_review_aligned.png",
+    "cell": [
+      560,
+      460
+    ],
+    "baseline": 430,
+    "poses": [
+      {
+        "pose": 1,
+        "source_bounds": [
+          57,
+          8,
+          412,
+          431
+        ],
+        "destination": [
+          115,
+          7
+        ],
+        "opaque_pixels": 95165
+      },
+      {
+        "pose": 2,
+        "source_bounds": [
+          481,
+          28,
+          858,
+          429
+        ],
+        "destination": [
+          96,
+          29
+        ],
+        "opaque_pixels": 94198
+      },
+      {
+        "pose": 3,
+        "source_bounds": [
+          961,
+          17,
+          1289,
+          426
+        ],
+        "destination": [
+          132,
+          21
+        ],
+        "opaque_pixels": 82080
+      },
+      {
+        "pose": 4,
+        "source_bounds": [
+          1344,
+          25,
+          1721,
+          430
+        ],
+        "destination": [
+          72,
+          25
+        ],
+        "opaque_pixels": 74725
+      },
+      {
+        "pose": 5,
+        "source_bounds": [
+          20,
+          475,
+          435,
+          871
+        ],
+        "destination": [
+          78,
+          34
+        ],
+        "opaque_pixels": 81121
+      },
+      {
+        "pose": 6,
+        "source_bounds": [
+          499,
+          463,
+          863,
+          868
+        ],
+        "destination": [
+          114,
+          25
+        ],
+        "opaque_pixels": 93992
+      },
+      {
+        "pose": 7,
+        "source_bounds": [
+          918,
+          466,
+          1299,
+          867
+        ],
+        "destination": [
+          89,
+          29
+        ],
+        "opaque_pixels": 94076
+      },
+      {
+        "pose": 8,
+        "source_bounds": [
+          1388,
+          454,
+          1742,
+          874
+        ],
+        "destination": [
+          116,
+          10
+        ],
+        "opaque_pixels": 94947
+      }
+    ]
+  }
+}
