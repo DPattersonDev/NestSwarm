@@ -166,10 +166,16 @@ var selected_character_was_defeated: bool = false
 
 func _ready() -> void:
 	# The PvP host swaps this script for a derived network battle. Never scale
-	# that scene, released builds, or an active between-round planning timer.
+	# that scene or an active planning timer. A player may explicitly select
+	# the offline VS AI preview; command-line overrides are debug-only.
 	var preview := 0.0
-	if OS.is_debug_build() and get_script().resource_path == "res://game.gd" and not GameState.between_round_phase_active:
-		preview = combat_preview_pace_override if combat_preview_pace_override > 0.0 else CombatPace.requested_pace()
+	if get_script().resource_path == "res://game.gd" and not GameState.between_round_phase_active:
+		if GameState.ai_challenge_active and GameState.ai_combat_preview_pace < 1.0:
+			preview = GameState.ai_combat_preview_pace
+		if OS.is_debug_build():
+			var debug_pace := combat_preview_pace_override if combat_preview_pace_override > 0.0 else CombatPace.requested_pace()
+			if debug_pace > 0.0:
+				preview = debug_pace
 	set_physics_process(CombatPace.begin(get_instance_id(), preview))
 	RenderingServer.set_default_clear_color(Color("171e2b"))
 	if GameState.current_round == 1:
