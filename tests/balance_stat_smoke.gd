@@ -1,6 +1,7 @@
 extends SceneTree
 ## Fast regression checks for the existing range/cooldown/upgrade rules.
 const CATALOG = preload("res://scripts/character_catalog.gd")
+const LAYOUT = preload("res://scripts/board_layout.gd")
 var failures := 0
 
 func _initialize() -> void:
@@ -65,6 +66,38 @@ func run() -> void:
 	await process_frame
 	unit.queue_free()
 	await process_frame
+	state.reset_match()
+	# Authored long/short natural reach works; equipment adds one, not twice.
+	for natural in [2, 4]:
+		var trial := veltrix.duplicate() as CharacterData
+		trial.attack_reach_hexes = natural
+		state.character_upgrades["Veltrix"] = [barrel]
+		var reach_unit = spawn(trial)
+		check(reach_unit.get_natural_attack_hexes() == natural, "Authored natural reach ignored")
+		check(reach_unit.get_attack_range_hexes() == natural + 1, "Authored reach and equipment overlap")
+		check(load("res://Data/Veltrix.tres").attack_reach_hexes == 0, "Trial mutated cached roster resource")
+		var board = load("res://scripts/arena_board.gd").new()
+		root.add_child(board)
+		var victim = spawn(load("res://Data/Brontis.tres"))
+		var origin := Vector2i(0, 0)
+		reach_unit.position = LAYOUT.center(origin)
+		for cell in LAYOUT.global_cells():
+			if LAYOUT.hex_steps(origin, cell) == natural + 1:
+				victim.position = LAYOUT.center(cell)
+				break
+		board.register(reach_unit)
+		check(board.can_attack(reach_unit, victim, reach_unit.attack_range), "Equipment extension unavailable on real hex board")
+		check(reach_unit.apply_extended_range_damage(20, victim) == 15, "Extended hit must retain 25% damage tradeoff")
+		for cell in LAYOUT.global_cells():
+			if LAYOUT.hex_steps(origin, cell) == natural + 2:
+				victim.position = LAYOUT.center(cell)
+				break
+		check(not board.can_attack(reach_unit, victim, reach_unit.attack_range), "Board attack ignores authored maximum reach")
+		await process_frame
+		victim.queue_free()
+		board.queue_free()
+		reach_unit.queue_free()
+		await process_frame
 	state.reset_match()
 	print("Balance stat smoke: ", failures, " failures")
 	quit(0 if failures == 0 else 1)
