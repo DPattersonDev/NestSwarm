@@ -221,7 +221,7 @@ func _settled(record: Dictionary) -> void:
 
 
 func _process(_delta: float) -> bool:
-	if started == 0 or done:
+	if started == 0 or done or not is_instance_valid(service):
 		return false
 	var now := Time.get_ticks_msec()
 	if now - started > 180000:

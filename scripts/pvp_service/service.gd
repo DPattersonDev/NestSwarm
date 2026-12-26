@@ -2,7 +2,6 @@ extends Node
 ## Local-only service prototype. Dedicated server owns the match state, offers,
 ## combat simulation, results and rating persistence. Clients only submit choices.
 const Rules = preload("res://scripts/pvp_rules.gd")
-const Battle = preload("res://scripts/pvp_battle.gd")
 const RatingStore = preload("res://scripts/pvp_service/rating_store.gd")
 const BUILD := "nestswarm-local-service-v1"
 const PORT := 24569
@@ -303,24 +302,26 @@ func _start_battle() -> void:
 		return
 	active.phase = "battle"
 	active.started = true
-	GameState.configure_standard_match()
-	GameState.reset_match()
-	GameState.current_round = int(active.round)
-	GameState.player_round_wins = int(active.score[0])
-	GameState.enemy_round_wins = int(active.score[1])
+	var game_state = get_tree().root.get_node("GameState")
+	var database = get_tree().root.get_node("UpgradeDatabase")
+	game_state.configure_standard_match()
+	game_state.reset_match()
+	game_state.current_round = int(active.round)
+	game_state.player_round_wins = int(active.score[0])
+	game_state.enemy_round_wins = int(active.score[1])
 	for character in active.teams[1]:
-		GameState.selected_team.append(UpgradeDatabase.get_character_data(character))
+		game_state.selected_team.append(database.get_character_data(character))
 	for character in active.teams[2]:
-		GameState.enemy_team.append(UpgradeDatabase.get_character_data(character))
-	GameState.player_placements = Rules.formation(active.teams[1], active.cells[1])
-	GameState.enemy_placements = Rules.formation(active.teams[2], active.cells[2])
-	GameState.character_upgrades = active.loadouts[1].duplicate(true)
-	GameState.enemy_character_upgrades = active.loadouts[2].duplicate(true)
+		game_state.enemy_team.append(database.get_character_data(character))
+	game_state.player_placements = Rules.formation(active.teams[1], active.cells[1])
+	game_state.enemy_placements = Rules.formation(active.teams[2], active.cells[2])
+	game_state.character_upgrades = active.loadouts[1].duplicate(true)
+	game_state.enemy_character_upgrades = active.loadouts[2].duplicate(true)
 
 	for peer in active.peers:
 		_send(peer, {"type": "battle", "match_id": active.id, "epoch": active.epoch, "round": active.round, "score": active.score})
 	battle = load("res://game.tscn").instantiate()
-	battle.set_script(Battle)
+	battle.set_script(load("res://scripts/pvp_battle.gd"))
 	battle.round_finished.connect(_round_finished)
 	add_child(battle)
 	# Dedicated authority is headless; clients receive only snapshots/results.
@@ -368,13 +369,15 @@ func _next_round() -> void:
 	if active.is_empty() or active.phase != "round_result":
 		return
 	active.round += 1
+	var game_state = get_tree().root.get_node("GameState")
+	var database = get_tree().root.get_node("UpgradeDatabase")
 	# Rebuild each side's offers from its server-owned permanent loadout.
-	GameState.character_upgrades = active.loadouts[1].duplicate(true)
-	GameState.enemy_character_upgrades = active.loadouts[2].duplicate(true)
+	game_state.character_upgrades = active.loadouts[1].duplicate(true)
+	game_state.enemy_character_upgrades = active.loadouts[2].duplicate(true)
 	for slot in [1, 2]:
 		active.offers[slot] = {}
 		for character in active.teams[slot]:
-			var pool: Array = UpgradeDatabase.get_upgrade_pool(character, slot == 2)
+			var pool: Array = database.get_upgrade_pool(character, slot == 2)
 			pool.shuffle()
 			active.offers[slot][character] = pool.slice(0, mini(3, pool.size()))
 	_begin_planning()
