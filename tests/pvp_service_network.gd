@@ -26,6 +26,7 @@ var sequence := -1
 var failures := 0
 var done := false
 var server_records: Array = []
+var saw_mixed_queues := false
 
 
 func _initialize() -> void:
@@ -113,7 +114,7 @@ func _event(event: Dictionary) -> void:
 			if phase == "initial_queue" and role == "b":
 				check(event.mode == "ranked", "Ranked queue is separate")
 				phase = "mixed_queue"
-				mixed_wait_until = Time.get_ticks_msec() + 1200
+				mixed_wait_until = Time.get_ticks_msec() + 3500
 			else:
 				check(event.mode == expected_mode, "Correct queue type")
 				phase = "queued"
@@ -205,6 +206,7 @@ func _settled(record: Dictionary) -> void:
 	print("LOCAL SERVICE server settled ", record.mode, " result=", record.winner, " rating=", record.after)
 	if server_records.size() != 2:
 		return
+	check(saw_mixed_queues, "Server observed both queues simultaneously without a cross-mode match")
 	check(server_records[0].mode == "casual" and server_records[1].mode == "ranked", "Separate casual/ranked match records")
 	check(server_records[0].before == server_records[0].after, "Casual record did not mutate rating")
 	var saved = RatingStore.new()
@@ -224,6 +226,9 @@ func _process(_delta: float) -> bool:
 	var now := Time.get_ticks_msec()
 	if now - started > 180000:
 		check(false, "Integration timeout, phase=" + phase)
+	if role == "server" and not service.queues.casual.is_empty() and not service.queues.ranked.is_empty():
+		check(service.active.is_empty(), "Mixed mode queue isolation")
+		saw_mixed_queues = true
 	if role == "b" and phase == "mixed_queue" and now >= mixed_wait_until:
 		phase = "cancel_mixed"
 		service.cancel_queue.rpc_id(1)
