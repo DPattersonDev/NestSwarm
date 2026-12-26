@@ -130,7 +130,6 @@ var roster_panel: GridContainer
 var roster_rows: Array[Dictionary] = []
 var results_panel: VBoxContainer
 const BattleStats = preload("res://scripts/combat_statistics.gd")
-const UnitHealthBar = preload("res://scripts/battle_health_bar.gd")
 const ALLY_COLOR := Color("#7de3ff")
 const ENEMY_COLOR := Color("#ffb580")
 
@@ -284,7 +283,6 @@ func _ready() -> void:
 	for unit in get_tree().get_nodes_in_group("Characters"):
 		if unit.get_parent() == self:
 			battlefield.register(unit)
-			unit.add_child(UnitHealthBar.new())
 			_add_roster_entry(unit)
 
 
@@ -435,6 +433,9 @@ func select_character_at_mouse() -> void:
 	if closest_character == null:
 
 		selected_battle_character = null
+		var board = get_node_or_null("HexBattlefield")
+		if is_instance_valid(board):
+			board.inspect_unit(null)
 
 		selected_character_was_defeated = false
 
@@ -932,6 +933,9 @@ func end_match() -> void:
 	hud_content.get_node("TeamHeadings").hide()
 	ledger_panel.hide()
 	selected_battle_character = null
+	var board = get_node_or_null("HexBattlefield")
+	if is_instance_valid(board):
+		board.inspect_unit(null)
 	_show_match_results()
 
 
@@ -1078,6 +1082,9 @@ func _update_roster() -> void:
 func _select_battle_unit(unit: Node) -> void:
 	selected_battle_character = unit
 	selected_character_was_defeated = false
+	var board = get_node_or_null("HexBattlefield")
+	if is_instance_valid(board):
+		board.inspect_unit(unit)
 	ledger_panel.show()
 	update_battle_ledger()
 
@@ -1265,6 +1272,10 @@ func update_battle_ledger() -> void:
 		+ str(character.get_attack_range_hexes())
 		+ " hexes"
 		+ "\n"
+		+ "Natural: "
+		+ str(character.get_natural_attack_hexes())
+		+ " hexes (amber = extended)"
+		+ "\n"
 		+ "Cooldown: "
 		+ str(
 			snapped(
@@ -1273,6 +1284,10 @@ func update_battle_ledger() -> void:
 			)
 		)
 		+ " sec"
+		+ "\n"
+		+ "Fire rate: "
+		+ str(snapped(1.0 / maxf(0.01, character.get_current_attack_cooldown()), 0.01))
+		+ " attacks/sec"
 		+ "\n"
 		+ "Target: "
 		+ target_name

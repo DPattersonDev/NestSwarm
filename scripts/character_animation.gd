@@ -1,5 +1,7 @@
 extends Node
 
+const MotionProfile = preload("res://scripts/combat_motion.gd")
+
 # Each prepared character can reuse these whole-sprite animations.
 # Layered art or sprite frames can replace the clips later.
 @onready var character = get_parent()
@@ -26,6 +28,11 @@ var stride_height: float = 2.0
 var body_sway: float = 0.025
 var motion_clock: float = 0.0
 var motion_weight: float = 0.0
+var forward_lean: float = 0.025
+var walk_rhythm: String = "march"
+var attack_recoil: float = 2.0
+var walk_clock: float = 0.0
+var active_brace: float = 0.0
 
 func setup() -> void:
 	arena_scale = 0.8 if character.hex_battlefield() != null else 1.0
@@ -87,60 +94,69 @@ func _process(_delta: float) -> void:
 func _setup_motion_signature() -> void:
 	if character.character_data == null:
 		return
-	var name_hash: int = absi(character.character_data.character_name.hash())
-	var variation: float = float(name_hash % 9) / 8.0
-	match character.character_data.class_role:
-		"Vanguard":
-			stride_frequency = 5.5 + variation
-			stride_height = 1.4
-			body_sway = 0.018
-		"Fighter":
-			stride_frequency = 7.0 + variation
-			stride_height = 2.2
-			body_sway = 0.035
-		"Assassin":
-			stride_frequency = 10.0 + variation
-			stride_height = 1.2
-			body_sway = 0.045
-		"Marksman":
-			stride_frequency = 6.5 + variation
-			stride_height = 1.6
-			body_sway = 0.018
-		"Support":
-			stride_frequency = 6.0 + variation
-			stride_height = 2.5
-			body_sway = 0.022
-		_:
-			stride_frequency = 7.0 + variation
-	# Slight individual variation keeps same-class combatants from marching
-	# with synchronized, identical motion.
-	stride_height *= 0.85 + variation * 0.3
+	var profile: Array = MotionProfile.profile(character.character_data.character_name)
+	stride_frequency = float(profile[0])
+	stride_height = float(profile[1])
+	body_sway = float(profile[2])
+	forward_lean = float(profile[3])
+	walk_rhythm = str(profile[4])
+	attack_recoil = float(profile[7])
 
 func _update_body_motion(delta: float) -> void:
 	if not enabled or not character.is_alive or action == &"death":
 		pivot.position = Vector2.ZERO
 		pivot.rotation = 0.0
+		active_brace = 0.0
 		return
+	active_brace = maxf(0.0, active_brace - delta)
 	if action != &"":
 		motion_weight = 0.0
 		pivot.position = Vector2.ZERO
 		pivot.rotation = 0.0
 		player.speed_scale = 1.0
+		# The atlas is independent of the shared BattleSprite's property tracks.
+		# Ranged units settle backward; melee animate a restrained local follow-through.
+		if is_instance_valid(frame_sprite) and action == &"attack":
+			var pulse: float = sin(PI * clampf((pose_time - 0.03) / 0.19, 0.0, 1.0))
+			var ranged: bool = character.character_data.class_role in ["Marksman", "Support"]
+			frame_sprite.position = Vector2((-1.0 if ranged else 1.0) * attack_recoil * pulse, -0.5 * pulse)
 		return
 	var walking: bool = character.velocity.length_squared() > 1.0
 	var target_weight: float = 1.0 if walking else 0.0
 	motion_weight = move_toward(motion_weight, target_weight, delta * 9.0)
+	# Visual stride follows real velocity rather than a stat change or a global timer.
+	var speed_factor: float = clampf(character.velocity.length() / maxf(1.0, character.character_data.move_speed), 0.45, 1.65) if walking else 1.0
 	if walking:
-		motion_clock += delta * stride_frequency
+		motion_clock += delta * stride_frequency * speed_factor
+		walk_clock += delta * stride_frequency * speed_factor / TAU
 	var footfall: float = absf(sin(motion_clock))
+	match walk_rhythm:
+		"heavy":
+			footfall = pow(footfall, 2.4)
+		"bound", "spring":
+			footfall = pow(footfall, 0.65)
+		"glide":
+			footfall = 0.3 + 0.25 * sin(motion_clock * 0.5)
+		"hover":
+			footfall = 0.55 + 0.45 * sin(motion_clock * 0.55)
+		"syncopated":
+			footfall = absf(sin(motion_clock + sin(motion_clock * 0.5) * 0.45))
+		"steady":
+			footfall *= 0.65
 	pivot.position.y = -stride_height * footfall * motion_weight
-	pivot.rotation = sin(motion_clock * 0.5) * body_sway * motion_weight
-	# Attack/hit are still owned by AnimationPlayer. Do not scale their
-	# duration because damage release timings are governed by combat logic.
-	if action == &"" and current_pose == &"walk":
-		player.speed_scale = clampf(stride_frequency / 8.0, 0.75, 1.4)
+	pivot.rotation = (sin(motion_clock * 0.5) * body_sway + forward_lean * facing) * motion_weight
+	# A real shield grant/absorption can brace visually, never interrupt combat.
+	if active_brace > 0.0:
+		pivot.position.y += 1.8 * sin(PI * clampf(active_brace / 0.28, 0.0, 1.0))
+		pivot.rotation -= 0.045 * facing * minf(active_brace / 0.1, 1.0)
+	if current_pose == &"walk":
+		player.speed_scale = clampf(stride_frequency * speed_factor / 8.0, 0.75, 1.4)
 	else:
 		player.speed_scale = 1.0
+
+func brace() -> void:
+	if enabled and character.is_alive:
+		active_brace = 0.28
 
 # Match the visual height of the idle portrait (70 px in setup_battle_visual).
 # Walk frames are used rather than attack frames because effects and lunges
@@ -172,7 +188,9 @@ func _measure_walk_figure_height(atlas_path: String, atlas: Texture2D) -> float:
 
 func face_target() -> void:
 
-	if is_instance_valid(character.target):
+	if action == &"" and absf(character.velocity.x) > 1.0:
+		facing = signf(character.velocity.x)
+	elif is_instance_valid(character.target):
 		var offset: float = character.target.global_position.x - character.global_position.x
 		if absf(offset) > 1.0:
 			facing = signf(offset)
@@ -187,6 +205,10 @@ func play_pose(animation: StringName, restart: bool = false) -> void:
 		return
 	current_pose = animation
 	pose_time = 0.0
+	if is_instance_valid(frame_sprite):
+		frame_sprite.position = Vector2.ZERO
+	if animation == &"walk":
+		walk_clock = 0.0
 	player.stop()
 	player.speed_scale = 1.0
 	sprite.position = Vector2.ZERO
@@ -200,8 +222,8 @@ func attack() -> void:
 
 	if not enabled or not character.is_alive:
 		return
-	face_target()
 	action = &"attack"
+	face_target()
 	# Keep the visual shorter than the fastest supported basic attack cooldown.
 	player.speed_scale = 1.0
 	play_pose(action, true)
@@ -238,6 +260,8 @@ func _update_frame_pose() -> void:
 	frame_sprite.visible = use_frames
 	sprite.visible = not use_frames
 	if current_pose == &"walk":
-		frame_sprite.frame = int(pose_time / 0.15) % 4
+		frame_sprite.frame = int(walk_clock * 4.0) % 4 if character.velocity.length_squared() > 1.0 else int(pose_time / 0.15) % 4
 	elif current_pose == &"attack":
-		frame_sprite.frame = 4 + mini(3, int(pose_time / 0.055))
+		# Anticipation .07 s and projectile arrival .19 s are gameplay-owned.
+		# Map visual poses to those existing release/impact timestamps.
+		frame_sprite.frame = 4 if pose_time < 0.07 else 5 if pose_time < 0.12 else 6 if pose_time < 0.19 else 7

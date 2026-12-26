@@ -5,15 +5,55 @@ var placement := false
 # Both ends of a moving unit's step remain reserved until it arrives.
 var occupants: Dictionary = {}
 var units: Dictionary = {}
+var inspected_ref: WeakRef
+var inspected_origin := Layout.INVALID
+var inspected_reach: int = 0
+var inspected_natural: int = 0
+var inspected_tiles: Dictionary = {}
 func _ready() -> void:
 	name = "HexBattlefield"
 	z_index = 0 if placement else -5
 	set_physics_process(not placement)
 func _draw() -> void:
-	# The artwork IS the battlefield. No opaque board covers the stone floor.
-	pass
+	# Draw only while inspecting one living unit. Transparent stone outlines
+	# preserve the actual art and show the same hex distance combat uses.
+	for cell in inspected_tiles:
+		var is_extension: bool = inspected_tiles[cell] > inspected_natural
+		var color := Color("f1bd63") if is_extension else Color("ffe3a3")
+		var points: PackedVector2Array = Layout.polygon(cell)
+		draw_colored_polygon(points, Color(color, 0.06 if is_extension else 0.08))
+		points.append(points[0])
+		draw_polyline(points, Color(color, 0.86 if cell == inspected_origin else 0.48), 2.0 if cell == inspected_origin else 1.0, true)
+
+func inspect_unit(unit) -> void:
+	inspected_ref = weakref(unit) if is_instance_valid(unit) else null
+	refresh_inspection()
+
+func refresh_inspection() -> void:
+	var unit = inspected_ref.get_ref() if inspected_ref != null else null
+	if not is_instance_valid(unit) or not unit.is_alive:
+		if not inspected_tiles.is_empty():
+			inspected_tiles.clear()
+			inspected_origin = Layout.INVALID
+			queue_redraw()
+		return
+	var origin: Vector2i = Layout.nearest(unit.position)
+	var reach: int = unit.get_attack_range_hexes()
+	var natural: int = unit.get_natural_attack_hexes()
+	if origin == inspected_origin and reach == inspected_reach and natural == inspected_natural and not inspected_tiles.is_empty():
+		return
+	inspected_origin = origin
+	inspected_reach = reach
+	inspected_natural = natural
+	inspected_tiles.clear()
+	for cell in Layout.global_cells():
+		var steps: int = Layout.hex_steps(origin, cell)
+		if steps <= reach:
+			inspected_tiles[cell] = steps
+	queue_redraw()
 func _physics_process(_delta: float) -> void:
 	prune()
+	refresh_inspection()
 func prune() -> void:
 	for id in units.keys():
 		var unit = units[id].ref.get_ref()

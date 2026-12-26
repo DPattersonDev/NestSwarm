@@ -574,12 +574,25 @@ func start_cooldown(
 # GENERIC BUFF HELPERS
 # =========================================================
 
+
+# Approved character-specific activation cues. All are cosmetic and only
+# invoked from the same mutation that actually grants the effect.
+func show_character_buff_cue(key: String, visual: String) -> void:
+	if not is_inside_tree() or not is_alive or character_data == null:
+		return
+	for prefix in ["wing_rush", "predator_sting", "ambush_leap", "predators_dive", "frenzy_tempest", "blood_rush", "blood_frenzy", "flashstep", "venom_flash", "adrenal_venom", "frenzy_injection", "swarm_assault", "colony_signal", "colony_command", "phase_step", "shadow_slip", "wingstep", "weak_point", "colony_execution", "dominant_territory", "lunar_sanctuary", "unbreakable_line", "fortress_shell", "groundbreaker", "seismic_breaker", "toxic_retribution"]:
+		if key == prefix or key.begins_with(prefix + "_"):
+			CombatFX.burst(self, visual)
+			return
+
 func add_move_speed_buff(
 	key: String,
 	bonus: float,
 	duration: float
 ) -> void:
 
+	if not move_speed_buffs.has(key):
+		show_character_buff_cue(key, "speed")
 	move_speed_buffs[key] = {
 		"bonus": bonus,
 		"end": combat_time() + duration
@@ -591,6 +604,8 @@ func add_attack_speed_buff(
 	duration: float
 ) -> void:
 
+	if not attack_speed_buffs.has(key):
+		show_character_buff_cue(key, "speed")
 	attack_speed_buffs[key] = {
 		"multiplier": multiplier,
 		"end": combat_time() + duration
@@ -602,6 +617,8 @@ func add_damage_buff(
 	duration: float
 ) -> void:
 
+	if not damage_buffs.has(key):
+		show_character_buff_cue(key, "mark")
 	damage_buffs[key] = {
 		"bonus": bonus,
 		"end": combat_time() + duration
@@ -613,6 +630,8 @@ func add_damage_reduction_buff(
 	duration: float
 ) -> void:
 
+	if not damage_reduction_buffs.has(key):
+		show_character_buff_cue(key, "ward")
 	damage_reduction_buffs[key] = {
 		"reduction": reduction,
 		"end": combat_time() + duration
@@ -624,6 +643,8 @@ func add_move_slow(
 	duration: float
 ) -> void:
 
+	if not move_slow_effects.has(key):
+		show_character_buff_cue(key, "slow")
 	move_slow_effects[key] = {
 		"multiplier": multiplier,
 		"end": combat_time() + duration
@@ -635,6 +656,8 @@ func add_attack_slow(
 	duration: float
 ) -> void:
 
+	if not attack_slow_effects.has(key):
+		show_character_buff_cue(key, "slow")
 	attack_slow_effects[key] = {
 		"multiplier": multiplier,
 		"end": combat_time() + duration
@@ -1058,10 +1081,12 @@ func activate_combat_start_basic() -> void:
 					)
 				)
 
+				var horn_start: Vector2 = global_position
 				move_to_open_hex(global_position + (
 					direction
 					* charge_distance
 				))
+				CombatFX.dash_trace(self, horn_start, global_position)
 
 				if hex_battlefield() == null or hex_battlefield().can_attack(self, target, get_current_attack_range()):
 					target.take_damage(
@@ -1459,6 +1484,7 @@ func attack_target() -> void:
 		)
 	)
 
+	var empowered_shot: bool = flag_used("moonshot_ready") or (has_effect("siege_cannon") and attack_count % 10 == 0)
 	final_damage = (
 		apply_special_attack_damage(
 			final_damage,
@@ -1585,7 +1611,7 @@ func attack_target() -> void:
 	if not is_alive or not is_physics_processing() or not is_instance_valid(attacked_target) or not attacked_target.is_alive:
 		return
 	if character_data.class_role in ["Marksman", "Support"]:
-		await CombatFX.projectile(self, attacked_target)
+		await CombatFX.projectile(self, attacked_target, 1.55 if empowered_shot else 1.0)
 	else:
 		CombatFX.melee(self, attacked_target)
 	if not is_alive or not is_physics_processing() or not is_instance_valid(attacked_target) or not attacked_target.is_alive:
@@ -2057,6 +2083,7 @@ func activate_basic_after_attack(
 						)
 					)
 
+					CombatFX.impact_trace(self, secondary, "beam")
 					secondary.take_damage(
 						secondary_damage,
 						self,
@@ -2274,10 +2301,13 @@ func activate_basic_after_attack(
 
 						push_distance = 30.0
 
+					var heavy_bolt_start: Vector2 = attacked_target.global_position
 					attacked_target.apply_knockback(
 						self,
 						push_distance
 					)
+					if not attacked_target.global_position.is_equal_approx(heavy_bolt_start):
+						CombatFX.dash_trace(attacked_target, heavy_bolt_start, attacked_target.global_position)
 
 					debug_log(
 						str(name)
@@ -2686,6 +2716,7 @@ func activate_special_after_attack(
 
 		if secondary != null:
 
+			CombatFX.impact_trace(self, secondary, "beam")
 			secondary.take_damage(
 				max(
 					1,
@@ -2712,6 +2743,7 @@ func activate_special_after_attack(
 				and third != attacked_target
 			):
 
+				CombatFX.impact_trace(self, third, "beam")
 				third.take_damage(
 					max(
 						1,
@@ -2804,6 +2836,7 @@ func activate_special_after_attack(
 			if secondary == attacked_target:
 				continue
 
+			CombatFX.extra_projectile(self, secondary, 0.70)
 			secondary.take_damage(
 				max(
 					1,
@@ -3016,6 +3049,7 @@ func handle_target_death(
 			)
 
 			move_to_open_hex(charge_end)
+			CombatFX.dash_trace(self, charge_start, global_position)
 			charge_end = global_position
 
 			for enemy in get_living_enemies():
@@ -3035,6 +3069,7 @@ func handle_target_death(
 				):
 					continue
 
+				CombatFX.impact_trace(self, enemy, "mark")
 				enemy.take_damage(
 					6,
 					self,
@@ -3680,6 +3715,7 @@ func check_droven_territorial_guard() -> void:
 			self,
 			2.0
 		)
+		CombatFX.impact_trace(self, enemy, "mark")
 
 		start_cooldown(
 			"territorial_guard",
@@ -4055,6 +4091,7 @@ func apply_corrosion(
 	corrosion_target.corrosion_bonus_damage = 4
 
 	corrosion_target.corrosion_timer = 4.0
+	CombatFX.burst(corrosion_target, "corrosion")
 
 	debug_log(
 		str(name)
@@ -4313,6 +4350,10 @@ func take_damage(
 		)
 
 		current_shield -= absorbed
+		if absorbed > 0:
+			CombatFX.burst(self, "block" if current_shield > 0 else "shield_break", absorbed)
+			if character_data != null and character_data.class_role == "Vanguard":
+				character_animation.brace()
 
 		final_damage -= absorbed
 
@@ -4431,6 +4472,7 @@ func take_damage(
 		toxic_guard_target = (
 			attacker
 		)
+		CombatFX.impact_trace(self, attacker, "mark")
 
 		ability_flags[
 			"toxic_guard_expires"
@@ -4804,6 +4846,7 @@ func check_health_threshold_effects(
 					self,
 					2.5
 				)
+				CombatFX.impact_trace(self, enemy, "mark")
 
 		debug_log(
 			str(name)
@@ -5090,6 +5133,8 @@ func receive_shield(
 
 	if amount > 0:
 		CombatFX.burst(self, "shield", amount)
+		if character_data != null and character_data.class_role == "Vanguard":
+			character_animation.brace()
 	current_shield += amount
 
 	shield_timer = max(
@@ -5118,6 +5163,8 @@ func damage_shield_directly(
 	)
 
 	current_shield -= removed
+	if removed > 0:
+		CombatFX.burst(self, "shield_break", removed)
 
 	if current_shield <= 0:
 
@@ -5247,6 +5294,7 @@ func activate_eclipse_dance(
 			35.0
 		)
 
+		CombatFX.melee(self, dance_target)
 		dance_target.take_damage(
 			max(
 				1,
@@ -5283,6 +5331,7 @@ func activate_phantom_assault(
 		if not assault_target.is_alive:
 			break
 
+		CombatFX.melee(self, assault_target)
 		assault_target.take_damage(
 			max(
 				1,
@@ -5346,6 +5395,7 @@ func activate_seismic_breaker(
 		) > 90.0:
 			continue
 
+		CombatFX.impact_trace(self, enemy, "slow")
 		enemy.take_damage(
 			max(
 				1,
@@ -5395,10 +5445,12 @@ func activate_siege_cannon(
 		main_target.global_position
 	)
 
+	CombatFX.impact_trace(self, main_target, "mark")
 	main_target.apply_knockback(
 		self,
 		push_distance
 	)
+	CombatFX.dash_trace(main_target, old_position, main_target.global_position)
 
 	for enemy in get_living_enemies():
 
@@ -5409,6 +5461,7 @@ func activate_siege_cannon(
 			old_position
 		) <= 55.0:
 
+			CombatFX.impact_trace(self, enemy, "mark")
 			enemy.take_damage(
 				4,
 				self,
@@ -5475,6 +5528,7 @@ func activate_phantom_bulwark(
 	#
 	# A visual phantom scene can replace this later.
 
+	CombatFX.dash_trace(self, _old_position, global_position)
 	untargetable_until = (
 		combat_time()
 		+ 0.75
@@ -6158,10 +6212,13 @@ func dash_toward_target(
 		)
 	)
 
+	var trace_start: Vector2 = global_position
 	move_to_open_hex(global_position + (
 		direction
 		* actual_distance
 	))
+	CombatFX.dash_trace(self, trace_start, global_position, false)
+
 
 func dash_away_from(
 	source: CharacterBody2D,
@@ -6177,10 +6234,13 @@ func dash_away_from(
 		)
 	)
 
+	var trace_start: Vector2 = global_position
 	move_to_open_hex(global_position + (
 		direction
 		* distance
 	))
+	CombatFX.dash_trace(self, trace_start, global_position, false)
+
 
 func jump_near_target(
 	jump_target: CharacterBody2D,
@@ -6200,11 +6260,14 @@ func jump_near_target(
 
 		direction = Vector2.LEFT
 
+	var trace_start: Vector2 = global_position
 	move_to_open_hex((
 		jump_target.global_position
 		+ direction
 		* distance_from_target
 	), true)
+	CombatFX.dash_trace(self, trace_start, global_position, true)
+
 
 func blink_behind_target(
 	blink_target: CharacterBody2D,
@@ -6220,11 +6283,14 @@ func blink_behind_target(
 		)
 	)
 
+	var trace_start: Vector2 = global_position
 	move_to_open_hex((
 		blink_target.global_position
 		+ direction
 		* distance
 	), true)
+	CombatFX.dash_trace(self, trace_start, global_position, false)
+
 
 func perform_sidestep(
 	step_target: CharacterBody2D,
@@ -6245,10 +6311,12 @@ func perform_sidestep(
 		toward_target.x
 	)
 
+	var trace_start: Vector2 = global_position
 	move_to_open_hex(global_position + (
 		perpendicular
 		* distance
 	))
+	CombatFX.dash_trace(self, trace_start, global_position, false)
 
 # =========================================================
 # MARKSMAN STEADY AIM
@@ -6532,6 +6600,8 @@ func heal(
 	var restored: int = min(amount, max_health - current_health)
 	if restored > 0:
 		CombatFX.burst(self, "heal", restored)
+		if is_instance_valid(healer) and healer.character_data != null and healer.character_data.character_name == "Melora" and healer != self:
+			CombatFX.impact_trace(healer, self, "beam")
 		BattleStats.record_healing(self, healer, restored)
 	current_health += amount
 
@@ -6589,6 +6659,8 @@ func receive_mark(
 	marked_timer = (
 		duration
 	)
+	if is_alive:
+		CombatFX.burst(self, "mark")
 
 # =========================================================
 # DEBUFF HELPERS

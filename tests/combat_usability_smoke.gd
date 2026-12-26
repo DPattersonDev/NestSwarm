@@ -55,12 +55,23 @@ func run() -> void:
 	check(battle.roster_panel.get_child_count() == 8, "Missing battle roster entries")
 	check(battle.hud.get_rect().end.x <= root.get_visible_rect().end.x, "HUD clipped to right")
 	check(battle.hud.get_rect().end.y <= root.get_visible_rect().end.y, "HUD clipped to bottom")
+	# David prefers health and identity in the side roster only, not on sprites.
+	battle._update_roster()
 	for unit in units:
-		var found := false
 		for child in unit.get_children():
-			if child.get_script() == preload("res://scripts/battle_health_bar.gd"):
-				found = true
-		check(found, "Missing health bar")
+			var child_script: Script = child.get_script()
+			check(child_script == null or child_script.resource_path != "res://scripts/battle_health_bar.gd", "Floating health or team marker attached to unit")
+		var roster_entry: Dictionary = {}
+		for entry in battle.roster_rows:
+			if entry["unit"].get_ref() == unit:
+				roster_entry = entry
+				break
+		check(not roster_entry.is_empty(), "Unit missing from side HP roster")
+		if not roster_entry.is_empty():
+			var button: Button = roster_entry["button"]
+			check(button.text == "%s  %d/%d" % [unit.get_character_name(), unit.current_health, unit.max_health], "Side roster HP missing or incorrect")
+			var expected_color := Color("#7de3ff") if unit.team_id == 1 else Color("#ffb580")
+			check(button.get_theme_color("font_color") == expected_color, "Side team color missing")
 	var ally = units[0]
 	var opponent = units[4]
 	battle._select_battle_unit(ally)
