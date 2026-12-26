@@ -319,6 +319,11 @@ func _extreme_unit_value(character: CharacterData, loadout: Array) -> float:
 	value += mobility_weight * log(maxf(1.0, speed) / 65.0)
 	# Extra range attacks trade damage for reach; avoid treating range as pure DPS.
 	value += extra_hexes * (9.0 if character.class_role in ["Marksman", "Support"] else 5.0)
+	# Natural authored reach has no equipment damage tradeoff. Only explicit
+	# overrides affect the heuristic, preserving all existing class defaults.
+	if character.attack_reach_hexes > 0:
+		var default_reach: int = 3 if character.class_role == "Marksman" else (2 if character.class_role == "Support" else 1)
+		value += 10.0 * float(character.get_natural_attack_hexes() - default_reach)
 	value += execute * (70.0 if character.class_role in ["Marksman", "Assassin"] else 55.0)
 	value += effect_value + float(BASIC_VALUE.get(character.basic_ability_id, 3.0))
 	return value
@@ -330,8 +335,8 @@ func _extreme_upgrade_score(character: CharacterData, upgrade: Dictionary) -> fl
 	var score := _extreme_unit_value(character, proposed) - _extreme_unit_value(character, current)
 	var text := str(upgrade.get("description", "")).to_lower()
 	var id := str(upgrade.get("id", ""))
-	var player_roles := SynergyManager.count_classes(GameState.selected_team)
-	var colony_factions := SynergyManager.count_factions(GameState.enemy_team)
+	var player_roles: Dictionary = SynergyManager.count_classes(GameState.selected_team)
+	var colony_factions: Dictionary = SynergyManager.count_factions(GameState.enemy_team)
 	if int(player_roles.get("Vanguard", 0)) >= 2:
 		score += _keyword_score(text, ["corrod", "pierce", "execute", "shielded"], 2.5)
 	if int(player_roles.get("Assassin", 0)) >= 1:
@@ -412,7 +417,7 @@ func _create_extreme_team(player_team: Array, roster: Array) -> Array:
 	if candidates.size() < 4:
 		return candidates
 	var values := _extreme_member_values(candidates, false)
-	var player_roles := SynergyManager.count_classes(player_team)
+	var player_roles: Dictionary = SynergyManager.count_classes(player_team)
 	var best_team: Array[CharacterData] = []
 	var best_score := -INF
 	# Only 30 roster entries: evaluating every legal quartet avoids greedy drafts
@@ -495,7 +500,7 @@ func _consider_extreme_replacement() -> void:
 		values[member.character_name] += 11.0 * float(catchup_picks) - 0.55 * float(catchup_picks * (catchup_picks - 1))
 	for member in GameState.enemy_team:
 		values[member.character_name] += 8.0
-	var player_roles := SynergyManager.count_classes(GameState.selected_team)
+	var player_roles: Dictionary = SynergyManager.count_classes(GameState.selected_team)
 	var outgoing_index := -1
 	var outgoing_score := -INF
 	# Like the player, decide whom to sacrifice BEFORE seeing the offered names.
