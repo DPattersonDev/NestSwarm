@@ -1,6 +1,8 @@
 extends Control
 
 const BUTTON_SIZE := Vector2(270, 48)
+const PACE_OPTIONS := [1.0, 0.85, 0.75]
+var pace_picker: OptionButton
 const OPTIONS := [
 	{"id": "easy", "name": "EASY", "detail": "Choose your opponent. No AI upgrades."},
 	{"id": "medium", "name": "MEDIUM", "detail": "Random opponent. Uses upgrades, keeps its team."},
@@ -40,6 +42,26 @@ func _ready() -> void:
 	subtitle.add_theme_font_size_override("font_size", 16)
 	column.add_child(subtitle)
 
+	var pace_label := Label.new()
+	pace_label.text = "COMBAT PACE (PREVIEW)"
+	pace_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pace_label.add_theme_font_size_override("font_size", 15)
+	column.add_child(pace_label)
+	pace_picker = OptionButton.new()
+	pace_picker.name = "CombatPacePicker"
+	pace_picker.custom_minimum_size = Vector2(BUTTON_SIZE.x, 34)
+	pace_picker.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pace_picker.add_item("100% • Normal")
+	pace_picker.add_item("85% • Slower")
+	pace_picker.add_item("75% • Slower")
+	pace_picker.select(0)
+	column.add_child(pace_picker)
+	var pace_note := Label.new()
+	pace_note.text = "Offline battles only. Planning timers stay normal."
+	pace_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pace_note.add_theme_font_size_override("font_size", 13)
+	column.add_child(pace_note)
+
 	for option in OPTIONS:
 		var button := Button.new()
 		button.text = option.name + "\n" + option.detail
@@ -57,5 +79,6 @@ func _ready() -> void:
 	column.add_child(back)
 
 func _on_difficulty_selected(difficulty: String) -> void:
-	GameState.configure_ai_challenge(difficulty)
+	var preview_pace: float = PACE_OPTIONS[pace_picker.selected] if is_instance_valid(pace_picker) else 1.0
+	GameState.configure_ai_challenge(difficulty, preview_pace)
 	get_tree().change_scene_to_file("res://Scene/CharacterSelect.tscn")
