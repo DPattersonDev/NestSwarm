@@ -169,7 +169,8 @@ func _ready() -> void:
 	# that scene or an active planning timer. A player may explicitly select
 	# the offline VS AI preview; command-line overrides are debug-only.
 	var preview := 0.0
-	if get_script().resource_path == "res://game.gd" and not GameState.between_round_phase_active:
+	var networked := multiplayer.has_multiplayer_peer() and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer)
+	if get_script().resource_path == "res://game.gd" and not networked and not GameState.between_round_phase_active:
 		if GameState.ai_challenge_active and GameState.ai_combat_preview_pace < 1.0:
 			preview = GameState.ai_combat_preview_pace
 		if OS.is_debug_build():
