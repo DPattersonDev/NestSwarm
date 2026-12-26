@@ -450,6 +450,7 @@ func _texture(minimum: Vector2, source: Texture2D = null) -> TextureRect:
 	var texture := TextureRect.new()
 	texture.custom_minimum_size = minimum
 	texture.texture = source
+	texture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	texture.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -558,11 +559,11 @@ func create_upgrade_ledger() -> void:
 	ledger_panel.add_child(scroll)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", 6)
+	column.add_theme_constant_override("separation", 4)
 	scroll.add_child(column)
 
 	column.add_child(_label("CURRENT BUILD", 13, Color("#aebbc6"), true))
-	ledger_portrait = _texture(Vector2(0, 156))
+	ledger_portrait = _texture(Vector2(0, 136))
 	ledger_portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(ledger_portrait)
 	ledger_name_label = _label("", 24, Color("#eff3f8"), true)
@@ -578,7 +579,7 @@ func create_upgrade_ledger() -> void:
 	for key in ["Health", "Range", "Cooldown", "Movement"]:
 		var tile := PanelContainer.new()
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tile.add_theme_stylebox_override("panel", _panel_style(Color("#1c2631"), Color("#1c2631"), 8, 7))
+		tile.add_theme_stylebox_override("panel", _panel_style(Color("#1c2631"), Color("#1c2631"), 8, 6))
 		stats.add_child(tile)
 		var pair := VBoxContainer.new()
 		pair.add_theme_constant_override("separation", 1)
@@ -1416,8 +1417,8 @@ func update_upgrade_ledger(character: CharacterData) -> void:
 	stat_values["Health"].text = str(preview_health)
 	stat_values["Range"].text = "%d hex" % mini(preview_range, 8)
 	stat_values["Cooldown"].text = "%.2f s" % preview_cooldown
-	stat_values["Movement"].text = str(snappedf(preview_speed, 0.1))
-	ledger_stats_label.text = "ATK: %d  •  Base + equipment; before combat modifiers" % preview_damage
+	stat_values["Movement"].text = str(snappedf(preview_speed, 0.1)).trim_suffix(".0")
+	ledger_stats_label.text = "ATK: %d  •  Base + gear, pre-combat" % preview_damage
 	ledger_ability_label.text = "Starting ability: " + get_starting_ability_text(character)
 	ledger_upgrades_label.text = get_owned_upgrade_text(character_name)
 
