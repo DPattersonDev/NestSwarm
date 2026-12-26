@@ -6341,13 +6341,7 @@ func get_movement_stop_range() -> float:
 func get_natural_attack_hexes() -> int:
 	if character_data == null:
 		return 1
-	match character_data.class_role:
-		"Marksman":
-			return 3
-		"Support":
-			return 2
-		_:
-			return 1
+	return character_data.get_natural_attack_hexes()
 
 func get_attack_range_hexes() -> int:
 	var reach: int = get_natural_attack_hexes() + range_hex_bonus
