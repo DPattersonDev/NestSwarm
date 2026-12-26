@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 const CombatFX = preload("res://scripts/combat_fx.gd")
+const CombatPace = preload("res://scripts/combat_pace_preview.gd")
 const BattleStats = preload("res://scripts/combat_statistics.gd")
 const CharacterInstincts = preload("res://scripts/character_instincts.gd")
 
@@ -341,13 +342,8 @@ var support_full_shield_timer: float = 5.0
 # =========================================================
 
 func combat_time() -> float:
-
-	return (
-		float(
-			Time.get_ticks_msec()
-		)
-		/ 1000.0
-	)
+	var parent := get_parent()
+	return CombatPace.now(parent.get_instance_id() if parent != null else 0)
 
 # =========================================================
 # STARTUP
