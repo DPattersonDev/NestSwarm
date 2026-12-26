@@ -2,6 +2,16 @@ extends Node
 
 const MotionProfile = preload("res://scripts/combat_motion.gd")
 
+# Exact approved Mavros motion sheet + timeline (reference JSON beside the PNG).
+# Load only for Mavros; keep the old atlas for his unchanged walk animation.
+const MAVROS_ATTACK_TEXTURE := "res://Art/Animations/Lepidra/MavrosAttack/Mavros_polished_motion.png"
+const MAVROS_ATTACK_TIMES := [0.0, 0.007333333333333332, 0.014666666666666665, 0.022, 0.03, 0.038, 0.046, 0.054, 0.062, 0.07, 0.086, 0.09466666666666666, 0.10333333333333333, 0.112, 0.12333333333333334, 0.13466666666666666, 0.146, 0.15733333333333333, 0.16866666666666666, 0.18, 0.189, 0.19799999999999998, 0.207]
+const MAVROS_ART_HEIGHT := 390.0
+const MAVROS_CELL_HEIGHT := 460.0
+const MAVROS_FOOT_BASELINE := 430.0
+const MAVROS_RELEASE_FRAME := 9
+
+
 # Each prepared character can reuse these whole-sprite animations.
 # Layered art or sprite frames can replace the clips later.
 @onready var character = get_parent()
@@ -13,6 +23,9 @@ const MotionProfile = preload("res://scripts/combat_motion.gd")
 # Generated animation atlases may have generous transparent margins.
 static var visible_height_cache: Dictionary = {}
 var frame_sprite: Sprite2D
+var mavros_attack_sprite: Sprite2D
+var mavros_release_confirmed: bool = false
+var mavros_release_render_pending: bool = false
 var pose_time: float = 0.0
 var current_pose: StringName = &"idle"
 
@@ -59,8 +72,50 @@ func setup() -> void:
 			frame_sprite.scale = atlas_scale
 			frame_sprite.visible = false
 			pivot.add_child(frame_sprite)
+		if character.character_data.character_name == "Mavros":
+			_setup_mavros_attack()
 		player.animation_finished.connect(_on_animation_finished)
 		play_pose(&"idle")
+
+# Use the same visible 70px figure height and foot baseline as the approved
+# mini preview, relative to the existing centered portrait/walk pivot.
+func _setup_mavros_attack() -> void:
+	var texture: Texture2D = load(MAVROS_ATTACK_TEXTURE)
+	if texture == null:
+		push_warning("Mavros approved attack unavailable; retaining original atlas")
+		return
+	mavros_attack_sprite = Sprite2D.new()
+	mavros_attack_sprite.name = "MavrosApprovedAttack"
+	mavros_attack_sprite.texture = texture
+	mavros_attack_sprite.hframes = 6
+	mavros_attack_sprite.vframes = 4
+	var factor := 70.0 / MAVROS_ART_HEIGHT
+	mavros_attack_sprite.scale = Vector2.ONE * factor
+	mavros_attack_sprite.position.y = 35.0 - (MAVROS_FOOT_BASELINE - MAVROS_CELL_HEIGHT * 0.5) * factor
+	mavros_attack_sprite.visible = false
+	pivot.add_child(mavros_attack_sprite)
+
+# Called by the actual existing attack release, not a second timer.
+# Hold the authored release pose for at least the first rendered update, even
+# if a slow frame skips some in-betweens. Never add damage or extend recovery.
+func confirm_attack_release() -> void:
+	if not is_instance_valid(mavros_attack_sprite) or action != &"attack" or not character.is_alive:
+		return
+	mavros_release_confirmed = true
+	mavros_release_render_pending = true
+	mavros_attack_sprite.frame = MAVROS_RELEASE_FRAME
+
+func _mavros_frame(elapsed: float) -> int:
+	var result := 0
+	for i in range(MAVROS_ATTACK_TIMES.size()):
+		if elapsed + 0.000001 >= float(MAVROS_ATTACK_TIMES[i]):
+			result = i
+	if not mavros_release_confirmed:
+		return mini(result, MAVROS_RELEASE_FRAME - 1)
+	if mavros_release_render_pending:
+		mavros_release_render_pending = false
+		return MAVROS_RELEASE_FRAME
+	return result
 
 # Search the character's faction folder first, then support the original
 # flat layout so older sprite sheets and new factions both keep working.
@@ -210,6 +265,8 @@ func play_pose(animation: StringName, restart: bool = false) -> void:
 		return
 	current_pose = animation
 	pose_time = 0.0
+	mavros_release_confirmed = false
+	mavros_release_render_pending = false
 	if is_instance_valid(frame_sprite):
 		frame_sprite.position = Vector2.ZERO
 		frame_sprite.rotation = 0.0
@@ -264,8 +321,13 @@ func _update_frame_pose() -> void:
 	if not is_instance_valid(frame_sprite):
 		return
 	var use_frames: bool = current_pose in [&"walk", &"attack"]
-	frame_sprite.visible = use_frames
+	var polished_attack: bool = is_instance_valid(mavros_attack_sprite) and current_pose == &"attack"
+	frame_sprite.visible = use_frames and not polished_attack
 	sprite.visible = not use_frames
+	if is_instance_valid(mavros_attack_sprite):
+		mavros_attack_sprite.visible = polished_attack
+		if polished_attack:
+			mavros_attack_sprite.frame = _mavros_frame(pose_time)
 	if current_pose == &"walk":
 		frame_sprite.frame = int(walk_clock * 4.0) % 4 if character.velocity.length_squared() > 1.0 else int(pose_time / 0.15) % 4
 	elif current_pose == &"attack":

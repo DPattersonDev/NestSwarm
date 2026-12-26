@@ -1617,6 +1617,7 @@ func attack_target() -> void:
 	if character_data.class_role in ["Marksman", "Support"]:
 		await CombatFX.projectile(self, attacked_target, 1.55 if empowered_shot else 1.0)
 	else:
+		character_animation.confirm_attack_release()
 		CombatFX.melee(self, attacked_target)
 	if not is_alive or not is_physics_processing() or not is_instance_valid(attacked_target) or not attacked_target.is_alive:
 		return
