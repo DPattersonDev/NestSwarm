@@ -64,7 +64,7 @@ A is Mordrax/Thesira/Tharos/Veltrix; B is Brontis/Kaelor/Melora/Nyxis. A and B r
 | Damage x2 | 2–0 | 0–2 | 1–1 |
 | Rapid Cycle x2 | 1–1 | 0–2 | 0–2 |
 
-Cells show A–B wins. Mean duration 16.64s; side wins 7 vs 11. Draft B often wins when upgraded equally; item effectiveness depends on the character/draft matchup. Armor changes Veltrix 115→315 max HP, but armor-only did not dominate equally funded damage or cooldown. **No armor cap or stat nerf recommended based on this evidence.** Rapid-cycle changes 0.90s base attack interval to 0.50s (80% theoretical extra attack starts); its value also varies with matchup, movement, hit timing and whether the unit survives. Examine damage and cooldown budgets across units/roles with additional seeds.
+Cells show A–B wins. Mean duration 16.64s; side wins 7 vs 11. Draft B often wins when upgraded equally; item effectiveness depends on the character/draft matchup. Armor changes Veltrix 115→315 max HP, but armor-only did not dominate equally funded damage or cooldown. **No armor cap or stat nerf recommended based on this evidence.** Rapid-cycle changes 0.90s base attack interval to 0.50s (80% theoretical extra attack starts); its value also varies with matchup, movement, hit timing and whether the unit survives. Actual observed whole-round attack-start rates corroborate the fire-rate change: Veltrix averaged 1.77 starts/s with Rapid Cycle versus 1.08 with Armor and 1.07 with Damage; Nyxis 1.40 versus 0.94 and 0.92 respectively. These are attempted starts per wall second including movement/death time, not landed hits. Examine damage and cooldown budgets across units/roles with additional seeds.
 
 ### Controlled Caraphex follow-up
 
@@ -77,7 +77,20 @@ godot --headless --path . --script res://tests/balance_round2_benchmark.gd -- --
 godot --headless --path . --script res://tests/balance_round2_benchmark.gd -- --profile=factions --seed=621 --caraphex-only
 ```
 
-Brontis trial HP 240→220 means effective starting HP in the four-faction draft 300→275. The resource is duplicated and the real combat actor applies the candidate; cached/official CharacterData stays unchanged. Candidate and second-seed tests are in progress as this initial matrix is recorded. No permanent adjustments have been made.
+Brontis trial HP 240→220 means effective starting HP in the four-faction draft 300→275. The resource is duplicated and the real combat actor applies the candidate; cached/official CharacterData stays unchanged. Both follow-ups completed: ten candidate rounds and ten independent-seed standard rounds, no timeouts and every mirrored pair complete. All 20 were Caraphex wins. Together with the initial full matrix, the standard Caraphex lineup won 20/20 across two seeds. The trial lineup still won 10/10. Signed winning margin means Caraphex's remaining unshielded HP since it won every trial.
+
+| Opponent | Original 240 HP, seed620 mean margin | Trial 220 HP, same seed mean margin | Original 240 HP, independent seed621 |
+| --- | ---: | ---: | ---: |
+| Vesper | 363.5 | 338.0 | 328.0 |
+| Anttalope | 177.5 | 123.0 | 116.0 |
+| Scolyra | 87.0 | 62.0 | 82.0 |
+| Formicara | 232.0 | 156.0 | 232.0 |
+| Lepidra | 490.0 | 465.0 | 477.5 |
+| Overall | 270.0 | 228.8 | 247.1 |
+
+The 20 HP trial decreased average same-seed winning margin by 41.2 HP (~15%), but **did not change any match winner**. The independent seed also changed average winning margin by 22.9 HP without any stat change. Therefore the broad Caraphex advantage is real in this fixture, yet a Brontis-only nerf is not sufficient and could weaken Brontis in mixed lineups (not tested here). Leave official data unchanged pending broader mixed-team and faction-bonus testing. See BALANCE_LAB_ROUND2_CARAPHEX_TRIAL.csv for the individual outcomes.
+
+**Iteration 2 final total: 80 completed real rounds (60 initial + 20 follow-up), no timeouts, no missing side swaps.** No permanent adjustments have been made.
 
 ## Next iteration
 
