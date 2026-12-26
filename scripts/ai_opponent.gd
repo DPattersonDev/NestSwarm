@@ -1,6 +1,6 @@
 extends Node
-## Opponent decision layer for AI Challenge. Extreme uses fair random offers
-## with deterministic scoring inside each offer; combat stats are unchanged.
+## Opponent decision layer for AI Challenge. Extreme uses one eight-character
+## draft offer and fair random upgrade/recruit offers. Combat stats are unchanged.
 ## Combat simulation remains in the existing NESTSWARM battle scene.
 
 const DIFFICULTY_EASY := "easy"
@@ -9,6 +9,11 @@ const DIFFICULTY_HARD := "hard"
 const DIFFICULTY_EXTREME := "extreme"
 const UPGRADE_OFFER_SIZE := 3
 const RECRUIT_OFFER_SIZE := 4
+# Match the player's eight-character random draft offer, then optimize four.
+const EXTREME_DRAFT_OFFER_SIZE := 8
+var _last_extreme_draft_details: Dictionary = {}
+var _last_replacement_details: Dictionary = {}
+var _last_upgrade_offer_details: Array[Dictionary] = []
 var _last_prepared_round: int = 0
 
 func is_challenge_active() -> bool:
@@ -21,18 +26,20 @@ func uses_advanced_logic() -> bool:
 	return is_challenge_active() and GameState.ai_difficulty in [DIFFICULTY_HARD, DIFFICULTY_EXTREME]
 
 func ensure_initial_upgrades() -> void:
-	if not uses_upgrades():
-		return
-	if GameState.enemy_character_upgrades.is_empty():
-		_last_prepared_round = 0
-	for character in GameState.enemy_team:
-		if GameState.enemy_character_upgrades.get(character.character_name, []).is_empty():
-			award_upgrade(character, false)
+	# All human players start Round 1 with zero upgrade cards. The AI gets
+	# no free pre-battle cards; all modes choose only after a completed round.
+	_last_prepared_round = 0
+	_last_upgrade_offer_details.clear()
+	_last_replacement_details.clear()
+	if uses_upgrades():
+		print("AI ", GameState.ai_difficulty, " Round 1: no initial upgrade cards; first offers after a completed round.")
 
 func prepare_between_round() -> void:
 	if not uses_upgrades() or _last_prepared_round == GameState.current_round:
 		return
 	_last_prepared_round = GameState.current_round
+	_last_upgrade_offer_details.clear()
+	_last_replacement_details.clear()
 
 	if uses_advanced_logic():
 		consider_replacement()
@@ -47,6 +54,9 @@ func prepare_between_round() -> void:
 	GameState.enemy_replacement_name = ""
 	GameState.enemy_replacement_upgrade_picks = 0
 
+func get_last_upgrade_offer_details() -> Array:
+	return _last_upgrade_offer_details.duplicate(true)
+
 func award_upgrade(character: CharacterData, between_round: bool) -> bool:
 	if character == null:
 		return false
@@ -54,23 +64,34 @@ func award_upgrade(character: CharacterData, between_round: bool) -> bool:
 	if pool.is_empty():
 		return false
 
+	# Every upgrade-enabled AI gets exactly the same three-card random legal
+	# offer as the player. Medium selects randomly; Hard/Extreme evaluate it.
+	var legal_pool_count := pool.size()
+	pool.shuffle()
+	pool.resize(mini(UPGRADE_OFFER_SIZE, pool.size()))
 	var chosen: Dictionary = {}
 	if GameState.ai_difficulty == DIFFICULTY_MEDIUM:
 		chosen = pool[randi() % pool.size()]
 	else:
-		if uses_advanced_logic():
-			# Players choose from three random legal cards, not the full catalogue.
-			pool.shuffle()
-			pool.resize(mini(UPGRADE_OFFER_SIZE, pool.size()))
 		chosen = choose_strategic_upgrade(character, pool)
-
 	if chosen.is_empty():
 		return false
 
+	var offer_ids: Array[String] = []
+	var offer_names: Array[String] = []
+	for card in pool:
+		offer_ids.append(str(card.get("id", "")))
+		offer_names.append(str(card.get("name", "")))
+	_last_upgrade_offer_details.append({
+		"round": GameState.current_round, "character": character.character_name,
+		"offer": offer_ids, "chosen": str(chosen.get("id", "")),
+		"available_count": legal_pool_count, "between_round": between_round
+	})
 	if not GameState.enemy_character_upgrades.has(character.character_name):
 		GameState.enemy_character_upgrades[character.character_name] = []
 	GameState.enemy_character_upgrades[character.character_name].append(chosen.duplicate(true))
-	print("AI ", GameState.ai_difficulty, " selected ", chosen.get("name", "upgrade"), " for ", character.character_name)
+	print("AI ", GameState.ai_difficulty, " upgrade offer for ", character.character_name, "=", offer_names,
+		"; selected ", chosen.get("name", "upgrade"), " from ", legal_pool_count, " legal cards")
 	return true
 
 func choose_strategic_upgrade(character: CharacterData, pool: Array) -> Dictionary:
@@ -121,9 +142,9 @@ func _keyword_score(text: String, keywords: Array, weight: float) -> float:
 			score += weight
 	return score
 
-func create_counter_team(player_team: Array, roster: Array) -> Array:
+func create_counter_team(player_team: Array, roster: Array, draft_seed: int = -1) -> Array:
 	if GameState.ai_difficulty == DIFFICULTY_EXTREME:
-		return _create_extreme_team(player_team, roster)
+		return _create_extreme_team(player_team, roster, draft_seed)
 	var candidates: Array[CharacterData] = []
 	for data in roster:
 		var used := false
@@ -197,7 +218,13 @@ func create_counter_formation(team: Array) -> Dictionary:
 	return result
 
 func consider_replacement() -> void:
-	if GameState.last_round_winner != 1 or GameState.enemy_team.size() != 4:
+	if GameState.enemy_team.size() != 4:
+		return
+	if GameState.last_round_winner == 2:
+		_last_replacement_details = {"round": GameState.current_round, "reason": "retained_after_win", "team": _team_names(GameState.enemy_team)}
+		print("AI ", GameState.ai_difficulty, " retained after round ", GameState.current_round, " WIN: ", _last_replacement_details["team"], " — preserve a successful lineup and earned upgrades; sacrifice only after a loss.")
+		return
+	if GameState.last_round_winner != 1:
 		return
 	if GameState.ai_difficulty == DIFFICULTY_EXTREME:
 		_consider_extreme_replacement()
@@ -215,27 +242,26 @@ func consider_replacement() -> void:
 	if weakest_index < 0:
 		return
 
-	var used_names: Array[String] = []
-	for member in GameState.enemy_team:
-		used_names.append(member.character_name)
-	for member in GameState.selected_team:
-		used_names.append(member.character_name)
-
-	var available: Array[CharacterData] = []
-	for candidate in roster:
-		if candidate.character_name not in used_names and candidate.character_name not in GameState.enemy_retired_character_names:
-			available.append(candidate)
+	var available := _legal_replacement_candidates(roster)
+	var available_count := available.size()
 	available.shuffle()
 	available.resize(mini(RECRUIT_OFFER_SIZE, available.size()))
 	var best_candidate: CharacterData = null
-	var best_score := weakest_score
+	var best_score := -INF
 	for candidate in available:
 		var score := _counter_character_score(candidate, GameState.selected_team, [])
-		if score > best_score + 5.0:
+		if score > best_score:
 			best_score = score
 			best_candidate = candidate
 
-	if best_candidate == null:
+	if best_candidate == null or best_score <= weakest_score + 5.0:
+		_last_replacement_details = {
+			"round": GameState.current_round,
+			"reason": "no_legal_recruit_after_loss" if available.is_empty() else "retained_after_loss_no_improvement",
+			"offer": _team_names(available), "available_count": available_count, "team": _team_names(GameState.enemy_team)
+		}
+		print("AI hard LOSS round ", GameState.current_round, " replacement offer=", _last_replacement_details["offer"],
+			"; retained lineup because no offered character improved the weakest member enough.")
 		return
 
 	var old_character: CharacterData = GameState.enemy_team[weakest_index]
@@ -245,7 +271,14 @@ func consider_replacement() -> void:
 	GameState.enemy_team[weakest_index] = best_candidate
 	GameState.enemy_replacement_name = best_candidate.character_name
 	GameState.enemy_replacement_upgrade_picks = GameState.get_replacement_catchup_count()
-	print("AI colony sacrificed ", old_character.character_name, " and recruited ", best_candidate.character_name)
+	_last_replacement_details = {
+		"round": GameState.current_round, "reason": "adapted_after_loss",
+		"outgoing": old_character.character_name, "incoming": best_candidate.character_name,
+		"offer": _team_names(available), "available_count": available_count,
+		"catchup_picks": GameState.enemy_replacement_upgrade_picks, "team": _team_names(GameState.enemy_team)
+	}
+	print("AI hard LOSS round ", GameState.current_round, " replacement offer=", _last_replacement_details["offer"],
+		"; sacrificed ", old_character.character_name, " and recruited ", best_candidate.character_name)
 
 # Extreme's values are deliberately approximate strategy weights, not combat
 # modifiers. The actual roster, legal upgrades and battle rules stay unchanged.
@@ -404,34 +437,90 @@ func _extreme_team_score(team: Array, player_roles: Dictionary, member_values: D
 			score -= 5.0
 	return score
 
-func _create_extreme_team(player_team: Array, roster: Array) -> Array:
+func get_last_extreme_draft_details() -> Dictionary:
+	return _last_extreme_draft_details.duplicate(true)
+
+func get_last_replacement_details() -> Dictionary:
+	return _last_replacement_details.duplicate(true)
+
+func _team_names(team: Array) -> Array[String]:
+	var names: Array[String] = []
+	for member in team:
+		names.append(member.character_name)
+	return names
+
+func _create_extreme_team(player_team: Array, roster: Array, draft_seed: int = -1) -> Array:
+	_last_extreme_draft_details.clear()
+	_last_replacement_details.clear()
 	var blocked: Dictionary = {}
 	for member in player_team:
-		blocked[member.character_name] = true
+		if member != null:
+			blocked[member.character_name] = true
 	var candidates: Array[CharacterData] = []
 	for member in roster:
 		if member != null and not blocked.has(member.character_name):
 			candidates.append(member)
 			blocked[member.character_name] = true
+	# Canonical order makes a recorded draft seed reproducible, even if the
+	# authoritative roster is supplied in another order.
 	candidates.sort_custom(func(left: CharacterData, right: CharacterData): return left.character_name < right.character_name)
-	if candidates.size() < 4:
-		return candidates
-	var values := _extreme_member_values(candidates, false)
+
+	# One independent uniform offer of eight unique eligible characters,
+	# exactly like the human's eight-card draft. No rerolls, no unrestricted
+	# roster search, and no knowledge of hidden player placements/upgrades.
+	var actual_seed: int = draft_seed if draft_seed >= 0 else int(randi())
+	var rng := RandomNumberGenerator.new()
+	rng.seed = actual_seed
+	var offer_count := mini(EXTREME_DRAFT_OFFER_SIZE, candidates.size())
+	var offer: Array[CharacterData] = []
+	# Partial Fisher-Yates shuffle draws without replacement from the legal pool.
+	for i in range(offer_count):
+		var j := rng.randi_range(i, candidates.size() - 1)
+		var temp: CharacterData = candidates[i]
+		candidates[i] = candidates[j]
+		candidates[j] = temp
+		offer.append(candidates[i])
+	var offered_names := _team_names(offer)
+	# Canonical tie-breaking within the exact same drawn eight.
+	offer.sort_custom(func(left: CharacterData, right: CharacterData): return left.character_name < right.character_name)
+	var values := _extreme_member_values(offer, false)
 	var player_roles: Dictionary = SynergyManager.count_classes(player_team)
-	var best_team: Array[CharacterData] = []
+	var chosen: Array[CharacterData] = []
 	var best_score := -INF
-	# Only 30 roster entries: evaluating every legal quartet avoids greedy drafts
-	# missing a strong two-/four-member faction or class bonus.
-	for a in range(candidates.size() - 3):
-		for b in range(a + 1, candidates.size() - 2):
-			for c in range(b + 1, candidates.size() - 1):
-				for d in range(c + 1, candidates.size()):
-					var team: Array[CharacterData] = [candidates[a], candidates[b], candidates[c], candidates[d]]
-					var score := _extreme_team_score(team, player_roles, values)
-					if score > best_score:
-						best_score = score
-						best_team = team
-	return best_team
+	var quartet_count := 0
+	if offer.size() < 4:
+		# Only possible for a depleted/custom roster. Never insert an illegal
+		# or unoffered character merely to force four.
+		chosen = offer.duplicate()
+		best_score = _extreme_team_score(chosen, player_roles, values)
+	else:
+		# Extreme still uses its strongest strategic scoring, but only among
+		# the at most 70 quartets in the ONE fair eight-character offer.
+		for a in range(offer.size() - 3):
+			for b in range(a + 1, offer.size() - 2):
+				for c in range(b + 1, offer.size() - 1):
+					for d in range(c + 1, offer.size()):
+						var team: Array[CharacterData] = [offer[a], offer[b], offer[c], offer[d]]
+						var score := _extreme_team_score(team, player_roles, values)
+						quartet_count += 1
+						if score > best_score:
+							best_score = score
+							chosen = team
+	_last_extreme_draft_details = {
+		"seed": actual_seed, "offer": offered_names, "team": _team_names(chosen),
+		"available_count": candidates.size(), "evaluated_quartets": quartet_count,
+		"score": best_score, "best_score": best_score,
+		"reason": "best_legal_offered_quartet" if offer.size() >= 4 else "insufficient_legal_characters",
+		"counter_roles": player_roles.duplicate(),
+		"faction_synergies": SynergyManager.get_active_faction_synergies(chosen),
+		"class_synergies": SynergyManager.get_active_class_synergies(chosen)
+	}
+	print("AI extreme draft seed=", actual_seed, " offered (", offer_count, "/", candidates.size(), " available)=", offered_names,
+		" selected=", _last_extreme_draft_details["team"], " evaluated quartets=", quartet_count,
+		" best legal score=", snappedf(best_score, 0.01), " vs roles=", player_roles,
+		" faction synergies=", _last_extreme_draft_details["faction_synergies"],
+		" class synergies=", _last_extreme_draft_details["class_synergies"])
+	return chosen
 
 func _create_extreme_formation(team: Array) -> Dictionary:
 	var result: Dictionary = {}
@@ -473,8 +562,7 @@ func _expected_best_offer(scores: Array[float]) -> float:
 		total += weight
 	return weighted / total
 
-func _consider_extreme_replacement() -> void:
-	var roster: Array[CharacterData] = preload("res://scripts/character_catalog.gd").roster()
+func _legal_replacement_candidates(roster: Array) -> Array[CharacterData]:
 	var blocked: Dictionary = {}
 	for member in GameState.enemy_team:
 		blocked[member.character_name] = true
@@ -482,13 +570,24 @@ func _consider_extreme_replacement() -> void:
 		blocked[member.character_name] = true
 	for retired_name in GameState.enemy_retired_character_names:
 		blocked[retired_name] = true
+	for retired_name in GameState.retired_character_names:
+		blocked[retired_name] = true
 	var candidates: Array[CharacterData] = []
 	for member in roster:
-		if not blocked.has(member.character_name):
+		if member != null and not blocked.has(member.character_name):
 			candidates.append(member)
+			blocked[member.character_name] = true
+	return candidates
+
+func _consider_extreme_replacement() -> void:
+	var roster: Array[CharacterData] = preload("res://scripts/character_catalog.gd").roster()
+	var candidates := _legal_replacement_candidates(roster)
+	var available_count := candidates.size()
 	# Reconsider formation even if no eligible recruit remains.
 	GameState.enemy_placements.clear()
 	if candidates.is_empty():
+		_last_replacement_details = {"round": GameState.current_round, "reason": "no_legal_recruit_after_loss", "offer": [], "available_count": 0, "team": _team_names(GameState.enemy_team)}
+		print("AI extreme LOSS round ", GameState.current_round, ": no eligible recruit remains; retain ", _last_replacement_details["team"], " and reconsider formation.")
 		return
 
 	var values := _extreme_member_values(roster, true)
@@ -501,6 +600,7 @@ func _consider_extreme_replacement() -> void:
 	for member in GameState.enemy_team:
 		values[member.character_name] += 8.0
 	var player_roles: Dictionary = SynergyManager.count_classes(GameState.selected_team)
+	var keep_team_score := _extreme_team_score(GameState.enemy_team, player_roles, values)
 	var outgoing_index := -1
 	var outgoing_score := -INF
 	# Like the player, decide whom to sacrifice BEFORE seeing the offered names.
@@ -535,5 +635,17 @@ func _consider_extreme_replacement() -> void:
 	GameState.enemy_team[outgoing_index] = best_candidate
 	GameState.enemy_replacement_name = best_candidate.character_name
 	GameState.enemy_replacement_upgrade_picks = catchup_picks
-	print("AI extreme adapted after a loss: sacrificed ", old_character.character_name, " and recruited ", best_candidate.character_name)
+	_last_replacement_details = {
+		"round": GameState.current_round, "reason": "adapted_after_loss",
+		"outgoing": old_character.character_name, "incoming": best_candidate.character_name,
+		"offer": _team_names(candidates), "available_count": available_count, "keep_score": keep_team_score,
+		"expected_swap_score": outgoing_score, "chosen_swap_score": best_score,
+		"catchup_picks": catchup_picks, "team": _team_names(GameState.enemy_team)
+	}
+	print("AI extreme LOSS round ", GameState.current_round, ": adapted by sacrificing ", old_character.character_name,
+		" (highest expected replacement plan before offer), offered=", _last_replacement_details["offer"],
+		" recruited=", best_candidate.character_name, " (best legal offered fit), keep estimate=", snappedf(keep_team_score, 0.01),
+		" expected change estimate=", snappedf(outgoing_score, 0.01), " actual plan estimate=", snappedf(best_score, 0.01),
+		" catch-up picks=", catchup_picks)
+
 
