@@ -89,8 +89,7 @@ func run() -> void:
 	attacker.attack_target()
 	check(attacker.attack_timer > 0, "Attack cooldown must reserve immediately before await")
 	check(victim.current_health == hp and victim.current_shield == shield, "Damage occurred before release/projectile arrival")
-	# Allow render/physics scheduling margin beyond the 0.19s nominal flight.
-	await create_timer(0.5).timeout
+	await create_timer(0.22).timeout
 	check(victim.current_health < hp or victim.current_shield < shield, "Projectile did not deliver damage")
 	check(attacker.attack_count == 1, "Async attack fired repeatedly before cooldown")
 	attacker.set_physics_process(false)
