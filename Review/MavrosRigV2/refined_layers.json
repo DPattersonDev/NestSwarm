@@ -1,0 +1,90 @@
+{
+  "leg_back_upper": {
+    "file": "leg_back_upper.png",
+    "path": "res://Review/MavrosRigV2/refined_layers/leg_back_upper.png",
+    "pivot": [
+      267,
+      245
+    ],
+    "offset": [
+      -28,
+      -12
+    ],
+    "size": [
+      46,
+      89
+    ],
+    "distal": [
+      253,
+      309
+    ]
+  },
+  "shoulder_near": {
+    "file": "shoulder_near.png",
+    "path": "res://Review/MavrosRigV2/refined_layers/shoulder_near.png",
+    "pivot": [
+      264,
+      132
+    ],
+    "offset": [
+      -19,
+      -14
+    ],
+    "size": [
+      34,
+      33
+    ],
+    "distal": null
+  },
+  "knee_front": {
+    "file": "knee_front.png",
+    "path": "res://Review/MavrosRigV2/refined_layers/knee_front.png",
+    "pivot": [
+      316,
+      304
+    ],
+    "offset": [
+      -16,
+      -15
+    ],
+    "size": [
+      29,
+      28
+    ],
+    "distal": null
+  },
+  "knee_back": {
+    "file": "knee_back.png",
+    "path": "res://Review/MavrosRigV2/refined_layers/knee_back.png",
+    "pivot": [
+      253,
+      309
+    ],
+    "offset": [
+      -17,
+      -12
+    ],
+    "size": [
+      31,
+      28
+    ],
+    "distal": null
+  },
+  "torso_turn": {
+    "file": "torso_turn.png",
+    "path": "res://Review/MavrosRigV2/refined_layers/torso_turn.png",
+    "pivot": [
+      276,
+      221
+    ],
+    "offset": [
+      -31,
+      -76
+    ],
+    "size": [
+      75,
+      87
+    ],
+    "distal": null
+  }
+}
