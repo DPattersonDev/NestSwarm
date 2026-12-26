@@ -234,6 +234,7 @@ var character_buttons: Array[Button] = []
 var selection_label: Label
 
 var character_select_timer_label: Label
+var timer_caption: Label
 
 var start_button: Button
 var heading_label: Label
@@ -258,10 +259,14 @@ var detail_portrait: TextureRect
 var detail_status: Label
 var detail_stats: Label
 var detail_projection: Label
-var detail_basic_name: Label
+var detail_basic_tab: Button
+var detail_special_tab: Button
+var detail_basic_panel: PanelContainer
+var detail_special_panel: PanelContainer
 var detail_basic: Label
-var detail_special_name: Label
 var detail_special: Label
+var return_to_recruits: Button
+var active_ability := "basic"
 var detail_instinct: Label
 var footer_label: Label
 var bold_font: SystemFont
@@ -443,7 +448,7 @@ func create_selection_ui() -> void:
 	var timer_column := VBoxContainer.new()
 	timer_column.add_theme_constant_override("separation", 0)
 	timer_frame.add_child(timer_column)
-	var timer_caption := _label("TIME LEFT", 10, GOLD, true)
+	timer_caption = _label("TIME LEFT", 10, GOLD, true)
 	timer_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	timer_column.add_child(timer_caption)
 	character_select_timer_label = _label("00:30", 22, GOLD, true)
@@ -702,7 +707,8 @@ func _fill_synergy_rows(parent: VBoxContainer, counts: Dictionary, active: Dicti
 		if definition.size() >= 2:
 			tooltip += "2 allies — %s: %s\n4 allies — %s: %s" % [definition[0][0], definition[0][1], definition[1][0], definition[1][1]]
 		var chip := PanelContainer.new()
-		chip.add_theme_stylebox_override("panel", _box(Color("#26301d") if tier > 0 else TILE, accent.darkened(0.35) if tier > 0 else Color("#2c3b48"), 5, 4))
+		var active_fill := Color("#332b1d") if accent == GOLD else Color("#123319")
+		chip.add_theme_stylebox_override("panel", _box(active_fill if tier > 0 else TILE, accent.darkened(0.35) if tier > 0 else Color("#2c3b48"), 5, 4))
 		chip.tooltip_text = tooltip
 		parent.add_child(chip)
 		var lines := VBoxContainer.new()
@@ -724,11 +730,24 @@ func _create_inspector(parent: VBoxContainer) -> void:
 	var inspector := VBoxContainer.new()
 	inspector.add_theme_constant_override("separation", 5)
 	inspector_panel.add_child(inspector)
-	inspector.add_child(_label("RECRUIT DETAIL", 13, MUTED, true))
+	var title_row := HBoxContainer.new()
+	inspector.add_child(title_row)
+	var inspector_heading := _label("RECRUIT DETAIL", 13, MUTED, true)
+	inspector_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(inspector_heading)
+	return_to_recruits = Button.new()
+	return_to_recruits.text = "RECRUITS ↑"
+	return_to_recruits.add_theme_font_override("font", bold_font)
+	return_to_recruits.add_theme_font_size_override("font_size", 14)
+	return_to_recruits.add_theme_color_override("font_color", BLUE)
+	return_to_recruits.add_theme_stylebox_override("normal", _box(TILE, BLUE, 5, 4))
+	return_to_recruits.pressed.connect(func(): body_scroll.call_deferred("ensure_control_visible", character_grid.get_child(0)))
+	return_to_recruits.visible = false
+	title_row.add_child(return_to_recruits)
 	var heading := HBoxContainer.new()
 	heading.add_theme_constant_override("separation", 6)
 	inspector.add_child(heading)
-	detail_portrait = _texture(Vector2(48, 54))
+	detail_portrait = _texture(Vector2(48, 48))
 	heading.add_child(detail_portrait)
 	var labels := VBoxContainer.new()
 	labels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -746,46 +765,78 @@ func _create_inspector(parent: VBoxContainer) -> void:
 	detail_projection = _label("", 11, GREEN, false, true)
 	inspector.add_child(detail_projection)
 
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 5)
+	inspector.add_child(tabs)
+	detail_basic_tab = _ability_tab("basic")
+	tabs.add_child(detail_basic_tab)
+	detail_special_tab = _ability_tab("special")
+	tabs.add_child(detail_special_tab)
+
 	inspector_scroll = ScrollContainer.new()
 	inspector_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	inspector_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	inspector_scroll.custom_minimum_size.y = 110
+	inspector_scroll.custom_minimum_size.y = 90
 	inspector.add_child(inspector_scroll)
 	var abilities := VBoxContainer.new()
 	abilities.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	abilities.add_theme_constant_override("separation", 4)
 	inspector_scroll.add_child(abilities)
-	var basic := PanelContainer.new()
-	basic.add_theme_stylebox_override("panel", _box(Color("#112147"), Color("#385678"), 6, 6))
-	abilities.add_child(basic)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 2)
-	basic.add_child(column)
-	column.add_child(_label("BASIC • ALWAYS ACTIVE", 10, BLUE, true))
-	detail_basic_name = _label("", 14, PAPER, true, true)
-	column.add_child(detail_basic_name)
-	detail_basic = _label("", 12, PAPER, false, true)
-	column.add_child(detail_basic)
 
-	var special := PanelContainer.new()
-	special.add_theme_stylebox_override("panel", _box(Color("#3d2e0d"), Color("#80672d"), 6, 6))
-	abilities.add_child(special)
-	var special_column := VBoxContainer.new()
-	special_column.add_theme_constant_override("separation", 2)
-	special.add_child(special_column)
-	special_column.add_child(_label("SPECIAL • UNLOCK VIA UPGRADE", 10, GOLD, true))
-	detail_special_name = _label("", 14, PAPER, true, true)
-	special_column.add_child(detail_special_name)
+	detail_basic_panel = PanelContainer.new()
+	detail_basic_panel.add_theme_stylebox_override("panel", _box(Color("#112147"), Color("#385678"), 6, 6))
+	abilities.add_child(detail_basic_panel)
+	detail_basic = _label("", 12, PAPER, false, true)
+	detail_basic_panel.add_child(detail_basic)
+
+	detail_special_panel = PanelContainer.new()
+	detail_special_panel.add_theme_stylebox_override("panel", _box(Color("#3d2e0d"), Color("#80672d"), 6, 6))
+	abilities.add_child(detail_special_panel)
 	detail_special = _label("", 12, PAPER, false, true)
-	special_column.add_child(detail_special)
+	detail_special_panel.add_child(detail_special)
 	detail_instinct = _label("", 11, MUTED, false, true)
 	abilities.add_child(detail_instinct)
+	_show_ability("basic")
+
+
+func _ability_tab(kind: String) -> Button:
+	var button := Button.new()
+	button.name = "BasicAbilityTab" if kind == "basic" else "SpecialAbilityTab"
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = 40
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.clip_text = true
+	button.add_theme_font_override("font", bold_font)
+	button.add_theme_font_size_override("font_size", 11)
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.pressed.connect(_show_ability.bind(kind))
+	return button
+
+
+func _show_ability(kind: String) -> void:
+	active_ability = kind
+	detail_basic_panel.visible = kind == "basic"
+	detail_special_panel.visible = kind == "special"
+	for tab_kind in ["basic", "special"]:
+		var button := detail_basic_tab if tab_kind == "basic" else detail_special_tab
+		var accent := BLUE if tab_kind == "basic" else GOLD
+		var fill := Color("#112147") if tab_kind == "basic" else Color("#3d2e0d")
+		button.add_theme_color_override("font_color", PAPER if kind == tab_kind else accent)
+		button.add_theme_color_override("font_hover_color", PAPER)
+		button.add_theme_stylebox_override("normal", _box(fill if kind == tab_kind else TILE, accent if kind == tab_kind else accent.darkened(0.45), 6, 4))
+		button.add_theme_stylebox_override("hover", _box(fill, accent, 6, 4))
+		button.add_theme_stylebox_override("pressed", _box(fill, accent, 6, 4))
+		button.add_theme_stylebox_override("focus", _focus_style(accent))
+	inspector_scroll.scroll_vertical = 0
 
 
 func _inspect_card(index: int, jump_to_detail: bool) -> void:
 	if match_starting or index < 0 or index >= offered_characters.size():
 		return
+	var changed := inspected_index != index
 	inspected_index = index
+	if changed:
+		_show_ability("basic")
 	for i in range(character_buttons.size()):
 		character_buttons[i].call("set_card_inspected", i == index)
 	_update_inspector()
@@ -810,9 +861,9 @@ func _update_inspector() -> void:
 	detail_stats.text = "HP %d  •  ATK %d  •  SPD %s\nRNG %d hex  •  CD %.2fs (base)" % [member.max_health, member.damage, str(snappedf(member.move_speed, 0.1)).trim_suffix(".0"), member.get_natural_attack_hexes(), member.attack_cooldown]
 	var basic: Dictionary = UpgradeDatabase.get_basic_ability(member.basic_ability_id)
 	var special: Dictionary = UpgradeDatabase.get_special(member.character_name)
-	detail_basic_name.text = str(basic.get("name", "No assigned ability"))
+	detail_basic_tab.text = "BASIC\n" + str(basic.get("name", "No assigned ability"))
 	detail_basic.text = str(basic.get("description", ""))
-	detail_special_name.text = str(special.get("name", "No assigned special"))
+	detail_special_tab.text = "SPECIAL • LOCKED\n" + str(special.get("name", "No assigned special"))
 	detail_special.text = str(special.get("description", ""))
 	detail_instinct.text = "Targeting: " + Instincts.targeting_text(member.character_name)
 
@@ -847,6 +898,36 @@ func _update_responsive_layout() -> void:
 		card.call("set_density", narrow_layout)
 	heading_label.add_theme_font_size_override("font_size", 22 if get_window().size.x < 550 else 28)
 	start_button.custom_minimum_size.x = 190 if get_window().size.x < 550 else 240
+	# Compensate for canvas scaling so the fixed controls stay readable at narrow
+	# sizes. Only the card/inspector body scrolls, not the timer and confirmation.
+	if narrow_layout:
+		heading_label.add_theme_font_size_override("font_size", 34)
+	subtitle_label.add_theme_font_size_override("font_size", 18 if narrow_layout else 13)
+	timer_caption.add_theme_font_size_override("font_size", 14 if narrow_layout else 10)
+	character_select_timer_label.add_theme_font_size_override("font_size", 29 if narrow_layout else 22)
+	selection_label.add_theme_font_size_override("font_size", 18 if narrow_layout else 13)
+	for i in range(squad_buttons.size()):
+		squad_buttons[i].custom_minimum_size.y = 62 if narrow_layout else 49
+		squad_portraits[i].custom_minimum_size = Vector2(47, 47) if narrow_layout else Vector2(38, 38)
+		squad_names[i].add_theme_font_size_override("font_size", 20 if narrow_layout else 15)
+		squad_roles[i].add_theme_font_size_override("font_size", 15 if narrow_layout else 10)
+	footer_label.add_theme_font_size_override("font_size", 17 if narrow_layout else 12)
+	start_button.custom_minimum_size.y = 58 if narrow_layout else 45
+	start_button.add_theme_font_size_override("font_size", 20 if narrow_layout else 15)
+	start_button.custom_minimum_size.x = 300 if narrow_layout else 240
+	return_to_recruits.visible = narrow_layout
+	inspector_panel.custom_minimum_size.y = 340 if narrow_layout else 270
+	detail_name.add_theme_font_size_override("font_size", 26 if narrow_layout else 20)
+	detail_role.add_theme_font_size_override("font_size", 17 if narrow_layout else 12)
+	detail_status.add_theme_font_size_override("font_size", 15 if narrow_layout else 11)
+	detail_stats.add_theme_font_size_override("font_size", 16 if narrow_layout else 11)
+	detail_projection.add_theme_font_size_override("font_size", 16 if narrow_layout else 11)
+	detail_basic.add_theme_font_size_override("font_size", 17 if narrow_layout else 12)
+	detail_special.add_theme_font_size_override("font_size", 17 if narrow_layout else 12)
+	detail_instinct.add_theme_font_size_override("font_size", 15 if narrow_layout else 11)
+	for tab in [detail_basic_tab, detail_special_tab]:
+		tab.add_theme_font_size_override("font_size", 16 if narrow_layout else 11)
+		tab.custom_minimum_size.y = 56 if narrow_layout else 40
 
 
 # Existing art only. Crop transparent padding in memory and resample so small

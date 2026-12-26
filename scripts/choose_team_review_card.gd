@@ -157,14 +157,14 @@ func set_card_inspected(value: bool) -> void:
 
 
 func set_density(narrow: bool) -> void:
-	custom_minimum_size.y = 253 if narrow else 200
-	name_label.add_theme_font_size_override("font_size", 23 if narrow else 17)
-	role_label.add_theme_font_size_override("font_size", 15 if narrow else 11)
+	custom_minimum_size.y = 282 if narrow else 200
+	name_label.add_theme_font_size_override("font_size", 23 if narrow else 18)
+	role_label.add_theme_font_size_override("font_size", 15 if narrow else 12)
 	stats_one.add_theme_font_size_override("font_size", 15 if narrow else 11)
 	stats_two.add_theme_font_size_override("font_size", 15 if narrow else 11)
 	info_button.custom_minimum_size = Vector2(38, 38) if narrow else Vector2(27, 27)
 	role_icon.custom_minimum_size = Vector2(22, 22) if narrow else Vector2(17, 17)
-	portrait_panel.custom_minimum_size.y = 116 if narrow else 91
+	portrait_panel.custom_minimum_size.y = 145 if narrow else 91
 
 
 func _refresh_style() -> void:

@@ -48,6 +48,7 @@ func run() -> void:
 	screen._on_character_button_pressed(3)
 	screen._on_character_button_pressed(5)
 	screen._inspect_card(5, false)
+	screen._show_ability("special")
 	screen.character_select_time_left = 16.0
 	screen.update_character_select_timer_display()
 	var ready_ok := await capture("NestSwarm_Choose_Team_Review_Ready.png")
@@ -56,5 +57,9 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	var narrow_ok := await capture("NestSwarm_Choose_Team_Review_Narrow.png")
-	print("Choose Your Team visual captures: %s" % ("PASS" if partial_ok and ready_ok and narrow_ok else "FAIL"))
+	screen._inspect_card(5, true)
+	await process_frame
+	await process_frame
+	var narrow_detail_ok := await capture("NestSwarm_Choose_Team_Review_Narrow_Detail.png")
+	print("Choose Your Team visual captures: %s" % ("PASS" if partial_ok and ready_ok and narrow_ok and narrow_detail_ok else "FAIL"))
 	quit(0 if partial_ok and ready_ok and narrow_ok else 1)

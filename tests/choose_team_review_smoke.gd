@@ -76,6 +76,8 @@ func run() -> void:
 	await click(screen.character_buttons[5].info_button)
 	check(screen.inspected_index == 5 and screen.selected_characters.is_empty(), "Explicit inspect does not select")
 	check(screen.detail_name.text == "Veltrix" and screen.detail_basic.text == database.get_basic_ability("venom_shot").description and screen.detail_special.text == database.get_special("Veltrix").description, "Exact actual starting/special ability info")
+	await click(screen.detail_special_tab)
+	check(screen.active_ability == "special" and screen.detail_special_panel.visible and not screen.detail_basic_panel.visible and screen.selected_characters.is_empty(), "Locked Special tab inspects actual ability without selecting")
 	await click(screen.character_buttons[0])
 	check(screen.selected_characters.size() == 1 and screen.squad_names[0].text.contains("Veyra"), "Card mouse click selects, slot updates")
 	await click(screen.character_buttons[3])
