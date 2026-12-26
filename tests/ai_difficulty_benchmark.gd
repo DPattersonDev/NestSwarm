@@ -48,7 +48,7 @@ func run() -> void:
 	var groups: Array = BASE_GROUPS.duplicate()
 	if expanded:
 		groups.append_array(EXTRA_GROUPS)
-	var seeds: Array[int] = [241, 258, 275, 292] if expanded else [241, 258]
+	var seeds: Array = [241, 258, 275, 292] if expanded else [241, 258]
 	for group in groups:
 		for trial_seed in seeds:
 			for difficulty in ["medium", "extreme"]:
