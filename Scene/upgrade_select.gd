@@ -392,6 +392,7 @@ func create_upgrade_ui() -> void:
 	progress_label = _label("", 13, Color("#aebbc6"), false, true)
 	main.add_child(progress_label)
 	resized.connect(_update_responsive_layout)
+	get_window().size_changed.connect(_update_responsive_layout)
 	_update_responsive_layout()
 	update_timer_display()
 
@@ -399,10 +400,10 @@ func create_upgrade_ui() -> void:
 func _update_responsive_layout() -> void:
 	if body_layout == null:
 		return
-	var narrow := size.x < 800.0
+	var narrow := size.x < 800.0 or get_window().size.x < 800
 	body_layout.vertical = narrow
 	squad_grid.columns = 2 if narrow else 4
-	heading_label.add_theme_font_size_override("font_size", 18 if size.x < 550.0 else 28)
+	heading_label.add_theme_font_size_override("font_size", 18 if size.x < 550.0 or get_window().size.x < 550 else 28)
 	for title in upgrade_titles:
 		title.add_theme_font_size_override("font_size", 20 if narrow else 23)
 	for icon_panel in upgrade_icon_frames:
