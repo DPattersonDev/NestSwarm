@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 const CombatFX = preload("res://scripts/combat_fx.gd")
+const BattleStats = preload("res://scripts/combat_statistics.gd")
 const CharacterInstincts = preload("res://scripts/character_instincts.gd")
 
 # =========================================================
@@ -2021,7 +2022,7 @@ func activate_basic_after_attack(
 					)
 
 					ally.heal(
-						heal_amount
+						heal_amount, self
 					)
 
 					debug_log(
@@ -2758,7 +2759,7 @@ func activate_special_after_attack(
 			ally.heal(
 				scale_support_amount(
 					8
-				)
+				), self
 			)
 
 		if lowest_ally != null:
@@ -2766,7 +2767,7 @@ func activate_special_after_attack(
 			lowest_ally.heal(
 				scale_support_amount(
 					8
-				)
+				), self
 			)
 
 		debug_log(
@@ -3262,7 +3263,7 @@ func check_team_threshold_abilities() -> void:
 			ally.heal(
 				scale_support_amount(
 					8
-				)
+				), self
 			)
 
 			debug_log(
@@ -3307,7 +3308,7 @@ func check_team_threshold_abilities() -> void:
 			ally.heal(
 				scale_support_amount(
 					6
-				)
+				), self
 			)
 
 			debug_log(
@@ -4330,6 +4331,7 @@ func take_damage(
 		CombatFX.burst(self, "hit")
 		character_animation.hit()
 
+	var hp_before_hit: int = current_health
 	current_health -= (
 		final_damage
 	)
@@ -4338,6 +4340,7 @@ func take_damage(
 		0,
 		current_health
 	)
+	BattleStats.record_damage(self, attacker, hp_before_hit - current_health)
 
 	debug_log(
 		str(name)
@@ -6525,7 +6528,8 @@ func get_temporary_damage_bonus() -> int:
 # =========================================================
 
 func heal(
-	amount: int
+	amount: int,
+	healer: CharacterBody2D = null
 ) -> void:
 
 	if not is_alive:
@@ -6534,6 +6538,7 @@ func heal(
 	var restored: int = min(amount, max_health - current_health)
 	if restored > 0:
 		CombatFX.burst(self, "heal", restored)
+		BattleStats.record_healing(self, healer, restored)
 	current_health += amount
 
 	current_health = min(
