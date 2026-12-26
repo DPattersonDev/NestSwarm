@@ -286,7 +286,7 @@ func _create_overview(data: CharacterData) -> void:
  stats.add_theme_constant_override("h_separation", 8)
  stats.add_theme_constant_override("v_separation", 8)
  overview.add_child(stats)
- var values: Array = [["HP", str(data.max_health)], ["ATK", str(data.damage)], ["MOVE", str(data.move_speed)], ["RANGE", str(data.attack_range)], ["ATTACK INTERVAL", "%.2f s" % data.attack_cooldown], ["CLASS", data.class_role]]
+ var values: Array = [["HP", str(data.max_health)], ["ATK", str(data.damage)], ["MOVE", str(data.move_speed)], ["RANGE", "%d hex" % data.get_natural_attack_hexes()], ["ATTACK INTERVAL", "%.2f s" % data.attack_cooldown], ["CLASS", data.class_role]]
  for entry in values:
   var card := PanelContainer.new()
   card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -296,7 +296,7 @@ func _create_overview(data: CharacterData) -> void:
   card.add_child(column)
   column.add_child(_label(entry[0], 13, MUTED))
   column.add_child(_label(entry[1], 22, PAPER))
- overview.add_child(_body("Before upgrades and team bonuses. Range and move use game units.", 14, MUTED))
+ overview.add_child(_body("Before upgrades and team bonuses. Range is in hexes; move speed uses game units.", 14, MUTED))
  overview.add_child(_body("Basic attack: " + data.basic_attack_style.strip_edges(), 17))
  overview.add_child(_label("A B I L I T I E S", 19, GOLD))
  _ability(UpgradeDatabase.get_basic_ability(data.basic_ability_id), "BASIC  ·  Always available")
