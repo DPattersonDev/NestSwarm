@@ -33,6 +33,8 @@ var walk_rhythm: String = "march"
 var attack_recoil: float = 2.0
 var walk_clock: float = 0.0
 var active_brace: float = 0.0
+var atlas_scale: Vector2 = Vector2.ONE
+var formation_brace_shown: bool = false
 
 func setup() -> void:
 	arena_scale = 0.8 if character.hex_battlefield() != null else 1.0
@@ -53,7 +55,8 @@ func setup() -> void:
 			frame_sprite.vframes = 2
 			var visible_height: float = _measure_walk_figure_height(atlas_path, frame_sprite.texture)
 			var factor: float = 70.0 / visible_height
-			frame_sprite.scale = Vector2(factor, factor)
+			atlas_scale = Vector2(factor, factor)
+			frame_sprite.scale = atlas_scale
 			frame_sprite.visible = false
 			pivot.add_child(frame_sprite)
 		player.animation_finished.connect(_on_animation_finished)
@@ -114,12 +117,14 @@ func _update_body_motion(delta: float) -> void:
 		pivot.position = Vector2.ZERO
 		pivot.rotation = 0.0
 		player.speed_scale = 1.0
-		# The atlas is independent of the shared BattleSprite's property tracks.
-		# Ranged units settle backward; melee animate a restrained local follow-through.
+		# Hand-authored local attack poses are independent of the shared
+		# BattleSprite tracks. The existing atlas carries the weapon itself;
+		# local follow-through never moves a unit or extends its attack window.
 		if is_instance_valid(frame_sprite) and action == &"attack":
-			var pulse: float = sin(PI * clampf((pose_time - 0.03) / 0.19, 0.0, 1.0))
-			var ranged: bool = character.character_data.class_role in ["Marksman", "Support"]
-			frame_sprite.position = Vector2((-1.0 if ranged else 1.0) * attack_recoil * pulse, -0.5 * pulse)
+			var choreo: Vector4 = MotionProfile.attack_pose(character.character_data.character_name, pose_time)
+			frame_sprite.position = Vector2(choreo.x, choreo.y)
+			frame_sprite.rotation = choreo.z
+			frame_sprite.scale = Vector2(atlas_scale.x * choreo.w, atlas_scale.y)
 		return
 	var walking: bool = character.velocity.length_squared() > 1.0
 	var target_weight: float = 1.0 if walking else 0.0
@@ -154,9 +159,9 @@ func _update_body_motion(delta: float) -> void:
 	else:
 		player.speed_scale = 1.0
 
-func brace() -> void:
+func brace(duration: float = 0.28) -> void:
 	if enabled and character.is_alive:
-		active_brace = 0.28
+		active_brace = maxf(active_brace, duration)
 
 # Match the visual height of the idle portrait (70 px in setup_battle_visual).
 # Walk frames are used rather than attack frames because effects and lunges
@@ -207,6 +212,8 @@ func play_pose(animation: StringName, restart: bool = false) -> void:
 	pose_time = 0.0
 	if is_instance_valid(frame_sprite):
 		frame_sprite.position = Vector2.ZERO
+		frame_sprite.rotation = 0.0
+		frame_sprite.scale = atlas_scale
 	if animation == &"walk":
 		walk_clock = 0.0
 	player.stop()

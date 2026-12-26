@@ -130,6 +130,11 @@ var roster_panel: GridContainer
 var roster_rows: Array[Dictionary] = []
 var results_panel: VBoxContainer
 const BattleStats = preload("res://scripts/combat_statistics.gd")
+const CombatPace = preload("res://scripts/combat_pace_preview.gd")
+# Zero (normal launch) leaves all existing timing untouched. Debug local
+# benchmarks may request one of the explicit preview speeds before entering.
+var combat_preview_pace_override: float = 0.0
+var combat_preview_simulated_seconds: float = 0.0
 const ALLY_COLOR := Color("#7de3ff")
 const ENEMY_COLOR := Color("#ffb580")
 
@@ -160,6 +165,19 @@ var selected_character_was_defeated: bool = false
 # =========================================================
 
 func _ready() -> void:
+	# The PvP host swaps this script for a derived network battle. Never scale
+	# that scene or an active planning timer. A player may explicitly select
+	# the offline VS AI preview; command-line overrides are debug-only.
+	var preview := 0.0
+	var networked := multiplayer.has_multiplayer_peer() and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer)
+	if get_script().resource_path == "res://game.gd" and not networked and not GameState.between_round_phase_active:
+		if GameState.ai_challenge_active and GameState.ai_combat_preview_pace < 1.0:
+			preview = GameState.ai_combat_preview_pace
+		if OS.is_debug_build():
+			var debug_pace := combat_preview_pace_override if combat_preview_pace_override > 0.0 else CombatPace.requested_pace()
+			if debug_pace > 0.0:
+				preview = debug_pace
+	set_physics_process(CombatPace.begin(get_instance_id(), preview))
 	RenderingServer.set_default_clear_color(Color("171e2b"))
 	if GameState.current_round == 1:
 		BattleStats.reset()
@@ -341,6 +359,13 @@ func create_full_roster() -> void:
 # =========================================================
 # GAME LOOP
 # =========================================================
+
+func _physics_process(delta: float) -> void:
+	if CombatPace.advance(get_instance_id(), delta):
+		combat_preview_simulated_seconds += delta
+
+func _exit_tree() -> void:
+	CombatPace.restore(get_instance_id())
 
 func _process(
 	_delta: float
@@ -841,6 +866,8 @@ func end_round(
 
 	# Stop all characters before anything else happens.
 	stop_all_combat_processing()
+	CombatPace.restore(get_instance_id())
+	set_physics_process(false)
 
 
 	GameState.record_round_winner(
