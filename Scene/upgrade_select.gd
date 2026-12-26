@@ -125,6 +125,7 @@ var upgrade_descriptions: Array[Label] = []
 var upgrade_content: Array[MarginContainer] = []
 var stat_values: Dictionary = {}
 var bold_font: SystemFont
+var portrait_previews: Dictionary = {}
 
 
 # =========================================================
@@ -296,7 +297,7 @@ func create_upgrade_ui() -> void:
 		slot_row.add_theme_constant_override("separation", 7)
 		slot_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_margin.add_child(slot_row)
-		var portrait := _texture(Vector2(40, 45), member.battle_texture)
+		var portrait := _texture(Vector2(40, 45), _portrait_preview(member.battle_texture, 66))
 		slot_row.add_child(portrait)
 		var caption := _label(member.character_name, 15, Color("#eff3f8"), true)
 		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -455,6 +456,28 @@ func _texture(minimum: Vector2, source: Texture2D = null) -> TextureRect:
 	texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	texture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return texture
+
+
+# Preserve the original battle art. High-quality downsampling prevents aliasing
+# when 1400-pixel source textures are displayed in small UI portrait frames.
+func _portrait_preview(source: Texture2D, extent: int) -> Texture2D:
+	if source == null:
+		return null
+	var key := "%d:%d" % [source.get_instance_id(), extent]
+	if portrait_previews.has(key):
+		return portrait_previews[key]
+	var pixels: Image = source.get_image()
+	if pixels == null or pixels.is_empty():
+		return source
+	if pixels.is_compressed() and pixels.decompress() != OK:
+		return source
+	var scale_factor := minf(1.0, float(extent) / maxf(pixels.get_width(), pixels.get_height()))
+	if scale_factor < 1.0:
+		pixels.resize(maxi(1, roundi(pixels.get_width() * scale_factor)), maxi(1, roundi(pixels.get_height() * scale_factor)), Image.INTERPOLATE_LANCZOS)
+	var preview := ImageTexture.create_from_image(pixels)
+	preview.set_meta("source_texture", source)
+	portrait_previews[key] = preview
+	return preview
 
 
 func _on_squad_slot_pressed(index: int) -> void:
@@ -655,7 +678,7 @@ func show_current_character() -> void:
 		match kind:
 			"Special":
 				upgrade_categories[i].text = "SPECIAL • " + member_name.to_upper()
-				upgrade_icons[i].texture = member.battle_texture
+				upgrade_icons[i].texture = _portrait_preview(member.battle_texture, 110)
 			"Class":
 				upgrade_categories[i].text = "CLASS • " + member.class_role.to_upper()
 				upgrade_icons[i].texture = CLASS_ICONS.get(id, CLASS_ICONS.get(member.class_role, null))
@@ -1399,7 +1422,7 @@ func update_upgrade_ledger(character: CharacterData) -> void:
 		return
 	var character_name := character.character_name
 	ledger_name_label.text = character_name
-	ledger_portrait.texture = character.battle_texture
+	ledger_portrait.texture = _portrait_preview(character.battle_texture, 220)
 	ledger_role_label.text = "%s • %s" % [character.faction, character.class_role]
 	var preview_health := character.max_health
 	var preview_damage := character.damage
