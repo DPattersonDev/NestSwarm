@@ -3,12 +3,15 @@ extends RefCounted
 const Catalog = preload("res://scripts/character_catalog.gd")
 const Layout = preload("res://scripts/board_layout.gd")
 const BUILD := "nestswarm-private-pvp-v1"
+# Character names are static for a running build. Avoid loading every portrait
+# and battle texture for each validated network submission.
+static var _allowed_names: Array[String] = []
 
 static func names() -> Array[String]:
-	var result: Array[String] = []
-	for data in Catalog.roster():
-		result.append(data.character_name)
-	return result
+	if _allowed_names.is_empty():
+		for data in Catalog.roster():
+			_allowed_names.append(data.character_name)
+	return _allowed_names.duplicate()
 
 static func validate(payload: Dictionary, fixed_team: Array, offers: Dictionary) -> String:
 	if payload.size() != 3 or not payload.get("team") is Array or not payload.get("cells") is Array or not payload.get("picks") is Dictionary:

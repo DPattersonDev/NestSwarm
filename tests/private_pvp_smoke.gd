@@ -8,6 +8,10 @@ func check(ok: bool, message: String) -> void:
 		failures += 1
 		push_error(message)
 func run() -> void:
+	var roster := Rules.names()
+	check(roster.size() == 30, "Complete PvP roster")
+	roster.clear()
+	check(Rules.names().size() == 30, "Callers cannot mutate the cached allowlist")
 	var team: Array = ["Veyra", "Aurex", "Melora", "Tharos"]
 	var payload := {"team": team, "cells": [0, 1, 2, 3], "picks": {}}
 	check(Rules.validate(payload, [], {}) == "", "Valid formation accepted")

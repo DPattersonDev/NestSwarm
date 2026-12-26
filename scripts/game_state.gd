@@ -14,6 +14,8 @@ var enemy_team: Array = []
 # AI Challenge settings persist while the selected team is drafted.
 var ai_challenge_active: bool = false
 var ai_difficulty: String = ""
+# Match-local offline preview; normal selection remains 100%.
+var ai_combat_preview_pace: float = 1.0
 var last_round_winner: int = 0
 var enemy_retired_character_names: Array[String] = []
 var enemy_replacement_name: String = ""
@@ -253,13 +255,15 @@ func record_replacement(
 # NEW MATCH
 # =========================================================
 
-func configure_ai_challenge(difficulty: String) -> void:
+func configure_ai_challenge(difficulty: String, preview_pace: float = 1.0) -> void:
 	ai_challenge_active = true
 	ai_difficulty = difficulty.to_lower()
+	ai_combat_preview_pace = preview_pace if preview_pace in [1.0, 0.85, 0.75] else 1.0
 
 func configure_standard_match() -> void:
 	ai_challenge_active = false
 	ai_difficulty = ""
+	ai_combat_preview_pace = 1.0
 
 func reset_match() -> void:
 

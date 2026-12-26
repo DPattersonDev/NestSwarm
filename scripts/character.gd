@@ -1,6 +1,8 @@
 extends CharacterBody2D
 
 const CombatFX = preload("res://scripts/combat_fx.gd")
+const CombatPace = preload("res://scripts/combat_pace_preview.gd")
+const BattleStats = preload("res://scripts/combat_statistics.gd")
 const CharacterInstincts = preload("res://scripts/character_instincts.gd")
 
 # =========================================================
@@ -340,13 +342,8 @@ var support_full_shield_timer: float = 5.0
 # =========================================================
 
 func combat_time() -> float:
-
-	return (
-		float(
-			Time.get_ticks_msec()
-		)
-		/ 1000.0
-	)
+	var parent := get_parent()
+	return CombatPace.now(parent.get_instance_id() if parent != null else 0)
 
 # =========================================================
 # STARTUP
@@ -573,12 +570,25 @@ func start_cooldown(
 # GENERIC BUFF HELPERS
 # =========================================================
 
+
+# Approved character-specific activation cues. All are cosmetic and only
+# invoked from the same mutation that actually grants the effect.
+func show_character_buff_cue(key: String, visual: String) -> void:
+	if not is_inside_tree() or not is_alive or character_data == null:
+		return
+	for prefix in ["wing_rush", "predator_sting", "ambush_leap", "predators_dive", "frenzy_tempest", "blood_rush", "blood_frenzy", "flashstep", "venom_flash", "adrenal_venom", "frenzy_injection", "swarm_assault", "colony_signal", "colony_command", "phase_step", "shadow_slip", "wingstep", "weak_point", "colony_execution", "dominant_territory", "lunar_sanctuary", "unbreakable_line", "fortress_shell", "groundbreaker", "seismic_breaker", "toxic_retribution", "last_stand", "adrenal_surge", "battle_pursuit", "shadow_momentum", "quick_exit", "suppressing_fire", "rally_pulse", "purifying_pulse"]:
+		if key == prefix or key.begins_with(prefix + "_"):
+			CombatFX.burst(self, visual)
+			return
+
 func add_move_speed_buff(
 	key: String,
 	bonus: float,
 	duration: float
 ) -> void:
 
+	if not move_speed_buffs.has(key):
+		show_character_buff_cue(key, "speed")
 	move_speed_buffs[key] = {
 		"bonus": bonus,
 		"end": combat_time() + duration
@@ -590,6 +600,8 @@ func add_attack_speed_buff(
 	duration: float
 ) -> void:
 
+	if not attack_speed_buffs.has(key):
+		show_character_buff_cue(key, "speed")
 	attack_speed_buffs[key] = {
 		"multiplier": multiplier,
 		"end": combat_time() + duration
@@ -601,6 +613,8 @@ func add_damage_buff(
 	duration: float
 ) -> void:
 
+	if not damage_buffs.has(key):
+		show_character_buff_cue(key, "mark")
 	damage_buffs[key] = {
 		"bonus": bonus,
 		"end": combat_time() + duration
@@ -612,6 +626,8 @@ func add_damage_reduction_buff(
 	duration: float
 ) -> void:
 
+	if not damage_reduction_buffs.has(key):
+		show_character_buff_cue(key, "ward")
 	damage_reduction_buffs[key] = {
 		"reduction": reduction,
 		"end": combat_time() + duration
@@ -623,6 +639,8 @@ func add_move_slow(
 	duration: float
 ) -> void:
 
+	if not move_slow_effects.has(key):
+		show_character_buff_cue(key, "slow")
 	move_slow_effects[key] = {
 		"multiplier": multiplier,
 		"end": combat_time() + duration
@@ -634,6 +652,8 @@ func add_attack_slow(
 	duration: float
 ) -> void:
 
+	if not attack_slow_effects.has(key):
+		show_character_buff_cue(key, "slow")
 	attack_slow_effects[key] = {
 		"multiplier": multiplier,
 		"end": combat_time() + duration
@@ -912,6 +932,10 @@ func apply_class_synergy() -> void:
 	match role_name:
 
 		"Vanguard":
+			if not character_animation.formation_brace_shown:
+				character_animation.formation_brace_shown = true
+				character_animation.brace(0.53)
+				CombatFX.synergy_cue(self, "formation_brace")
 
 			if class_synergy_tier >= 4:
 
@@ -1057,10 +1081,12 @@ func activate_combat_start_basic() -> void:
 					)
 				)
 
+				var horn_start: Vector2 = global_position
 				move_to_open_hex(global_position + (
 					direction
 					* charge_distance
 				))
+				CombatFX.dash_trace(self, horn_start, global_position)
 
 				if hex_battlefield() == null or hex_battlefield().can_attack(self, target, get_current_attack_range()):
 					target.take_damage(
@@ -1458,6 +1484,7 @@ func attack_target() -> void:
 		)
 	)
 
+	var empowered_shot: bool = flag_used("moonshot_ready") or (has_effect("siege_cannon") and attack_count % 10 == 0)
 	final_damage = (
 		apply_special_attack_damage(
 			final_damage,
@@ -1465,6 +1492,10 @@ func attack_target() -> void:
 		)
 	)
 
+	var hunter_bonus: bool = character_data.faction == "Anttalope" and ((faction_synergy_tier >= 4 and (is_new_target or same_target_attack_count >= 2)) or (faction_synergy_tier >= 2 and same_target_attack_count >= 2))
+	var venom_bonus: int = clampi(same_target_attack_count - 1, 0, SCOLYRA_MAX_VENOM_STACKS) if character_data.faction == "Scolyra" and faction_synergy_tier >= 2 else 0
+	var assassin_bonus: bool = character_data.class_role == "Assassin" and class_synergy_active and (is_new_target or (class_synergy_tier >= 4 and get_health_percent(attacked_target) <= ASSASSIN_EXECUTION_HEALTH_THRESHOLD))
+	var deadeye_bonus: bool = character_data.class_role == "Marksman" and class_synergy_active and class_synergy_tier >= 4 and steady_aim_stacks >= STEADY_AIM_MAX_STACKS
 	final_damage = (
 		apply_faction_attack_synergy(
 			final_damage,
@@ -1584,8 +1615,9 @@ func attack_target() -> void:
 	if not is_alive or not is_physics_processing() or not is_instance_valid(attacked_target) or not attacked_target.is_alive:
 		return
 	if character_data.class_role in ["Marksman", "Support"]:
-		await CombatFX.projectile(self, attacked_target)
+		await CombatFX.projectile(self, attacked_target, 1.55 if empowered_shot else 1.0)
 	else:
+		character_animation.confirm_attack_release()
 		CombatFX.melee(self, attacked_target)
 	if not is_alive or not is_physics_processing() or not is_instance_valid(attacked_target) or not attacked_target.is_alive:
 		return
@@ -1594,6 +1626,16 @@ func attack_target() -> void:
 		self,
 		true
 	)
+	if final_damage > 0:
+		if hunter_bonus:
+			CombatFX.synergy_cue(attacked_target, "hunt_accent")
+		if assassin_bonus:
+			CombatFX.synergy_cue(attacked_target, "precision_accent")
+		if deadeye_bonus:
+			CombatFX.synergy_cue(attacked_target, "deadeye", STEADY_AIM_MAX_STACKS)
+		# Show a new stack once, not every shot after the cap.
+		if venom_bonus > 0 and same_target_attack_count <= SCOLYRA_MAX_VENOM_STACKS + 1:
+			CombatFX.synergy_cue(self, "venom_stack", venom_bonus)
 
 	# Execution requires a real landed damaging basic attack. If the
 	# target survives at <=15% HP, finish it with another damage event.
@@ -2021,7 +2063,7 @@ func activate_basic_after_attack(
 					)
 
 					ally.heal(
-						heal_amount
+						heal_amount, self
 					)
 
 					debug_log(
@@ -2056,6 +2098,7 @@ func activate_basic_after_attack(
 						)
 					)
 
+					CombatFX.impact_trace(self, secondary, "beam")
 					secondary.take_damage(
 						secondary_damage,
 						self,
@@ -2273,10 +2316,13 @@ func activate_basic_after_attack(
 
 						push_distance = 30.0
 
+					var heavy_bolt_start: Vector2 = attacked_target.global_position
 					attacked_target.apply_knockback(
 						self,
 						push_distance
 					)
+					if not attacked_target.global_position.is_equal_approx(heavy_bolt_start):
+						CombatFX.dash_trace(attacked_target, heavy_bolt_start, attacked_target.global_position)
 
 					debug_log(
 						str(name)
@@ -2685,6 +2731,7 @@ func activate_special_after_attack(
 
 		if secondary != null:
 
+			CombatFX.impact_trace(self, secondary, "beam")
 			secondary.take_damage(
 				max(
 					1,
@@ -2711,6 +2758,7 @@ func activate_special_after_attack(
 				and third != attacked_target
 			):
 
+				CombatFX.impact_trace(self, third, "beam")
 				third.take_damage(
 					max(
 						1,
@@ -2758,7 +2806,7 @@ func activate_special_after_attack(
 			ally.heal(
 				scale_support_amount(
 					8
-				)
+				), self
 			)
 
 		if lowest_ally != null:
@@ -2766,7 +2814,7 @@ func activate_special_after_attack(
 			lowest_ally.heal(
 				scale_support_amount(
 					8
-				)
+				), self
 			)
 
 		debug_log(
@@ -2803,6 +2851,7 @@ func activate_special_after_attack(
 			if secondary == attacked_target:
 				continue
 
+			CombatFX.extra_projectile(self, secondary, 0.70)
 			secondary.take_damage(
 				max(
 					1,
@@ -3015,6 +3064,7 @@ func handle_target_death(
 			)
 
 			move_to_open_hex(charge_end)
+			CombatFX.dash_trace(self, charge_start, global_position)
 			charge_end = global_position
 
 			for enemy in get_living_enemies():
@@ -3034,6 +3084,7 @@ func handle_target_death(
 				):
 					continue
 
+				CombatFX.impact_trace(self, enemy, "mark")
 				enemy.take_damage(
 					6,
 					self,
@@ -3262,7 +3313,7 @@ func check_team_threshold_abilities() -> void:
 			ally.heal(
 				scale_support_amount(
 					8
-				)
+				), self
 			)
 
 			debug_log(
@@ -3307,7 +3358,7 @@ func check_team_threshold_abilities() -> void:
 			ally.heal(
 				scale_support_amount(
 					6
-				)
+				), self
 			)
 
 			debug_log(
@@ -3679,6 +3730,7 @@ func check_droven_territorial_guard() -> void:
 			self,
 			2.0
 		)
+		CombatFX.impact_trace(self, enemy, "mark")
 
 		start_cooldown(
 			"territorial_guard",
@@ -3722,9 +3774,12 @@ func update_synergy_timers(
 
 			if current_health < max_health:
 
+				var old_hive_hp: int = current_health
 				heal(
 					HIVE_MIND_HEAL_AMOUNT
 				)
+				if current_health > old_hive_hp:
+					CombatFX.synergy_cue(self, "hive_heal", current_health - old_hive_hp)
 
 	# =====================================================
 	# FIGHTER MOMENTUM
@@ -3764,12 +3819,15 @@ func update_synergy_timers(
 					FIGHTER_MOMENTUM_INTERVAL
 				)
 
+				var old_momentum: int = fighter_momentum_bonus
 				fighter_momentum_bonus = min(
 					momentum_max,
 					fighter_momentum_bonus
 					+ momentum_per_stack
 				)
 
+				if fighter_momentum_bonus > old_momentum:
+					CombatFX.synergy_cue(self, "momentum", fighter_momentum_bonus - old_momentum)
 				debug_log(
 					"Fighter momentum! "
 					+ str(name)
@@ -3807,10 +3865,13 @@ func update_synergy_timers(
 
 				if ally != null:
 
+					var old_presence_shield: int = ally.current_shield
 					ally.receive_shield(
 						SUPPORT_FULL_SHIELD_AMOUNT,
 						SUPPORT_FULL_SHIELD_DURATION
 					)
+					if ally.current_shield > old_presence_shield:
+						CombatFX.synergy_cue(ally, "presence_ward", ally.current_shield - old_presence_shield)
 
 					debug_log(
 						"Overwhelming Presence shielded "
@@ -4054,6 +4115,7 @@ func apply_corrosion(
 	corrosion_target.corrosion_bonus_damage = 4
 
 	corrosion_target.corrosion_timer = 4.0
+	CombatFX.burst(corrosion_target, "corrosion")
 
 	debug_log(
 		str(name)
@@ -4161,6 +4223,7 @@ func take_damage(
 		and faction_synergy_tier >= 2
 		and lepidra_protected_hits_remaining > 0
 	):
+		var before_veil_damage: int = final_damage
 
 		if faction_synergy_tier >= 4:
 
@@ -4187,6 +4250,8 @@ func take_damage(
 			)
 
 		lepidra_protected_hits_remaining -= 1
+		if final_damage < before_veil_damage or faction_synergy_tier >= 4:
+			CombatFX.synergy_cue(self, "lunar_veil")
 
 	# =====================================================
 	# FORMICARA SYNERGY
@@ -4312,6 +4377,10 @@ func take_damage(
 		)
 
 		current_shield -= absorbed
+		if absorbed > 0:
+			CombatFX.burst(self, "block" if current_shield > 0 else "shield_break", absorbed)
+			if character_data != null and character_data.class_role == "Vanguard":
+				character_animation.brace()
 
 		final_damage -= absorbed
 
@@ -4330,6 +4399,7 @@ func take_damage(
 		CombatFX.burst(self, "hit")
 		character_animation.hit()
 
+	var hp_before_hit: int = current_health
 	current_health -= (
 		final_damage
 	)
@@ -4338,6 +4408,7 @@ func take_damage(
 		0,
 		current_health
 	)
+	BattleStats.record_damage(self, attacker, hp_before_hit - current_health)
 
 	debug_log(
 		str(name)
@@ -4428,6 +4499,7 @@ func take_damage(
 		toxic_guard_target = (
 			attacker
 		)
+		CombatFX.impact_trace(self, attacker, "mark")
 
 		ability_flags[
 			"toxic_guard_expires"
@@ -4552,10 +4624,13 @@ func check_health_threshold_effects(
 
 		fortress_shield_used = true
 
+		var old_fortress_shield: int = current_shield
 		receive_shield(
 			VANGUARD_FORTRESS_SHIELD,
 			VANGUARD_FORTRESS_SHIELD_DURATION
 		)
+		if current_shield > old_fortress_shield:
+			CombatFX.synergy_cue(self, "fortress_ward", current_shield - old_fortress_shield)
 
 	# =====================================================
 	# CARAPHEX 4 - LAST SHELL
@@ -4578,10 +4653,13 @@ func check_health_threshold_effects(
 			)
 		)
 
+		var old_shell_shield: int = current_shield
 		receive_shield(
 			shell_amount,
 			CARAPHEX_LAST_SHELL_DURATION
 		)
+		if current_shield > old_shell_shield:
+			CombatFX.synergy_cue(self, "last_shell", current_shield - old_shell_shield)
 
 	# =====================================================
 	# VANGUARD CLASS - LAST STAND
@@ -4801,6 +4879,7 @@ func check_health_threshold_effects(
 					self,
 					2.5
 				)
+				CombatFX.impact_trace(self, enemy, "mark")
 
 		debug_log(
 			str(name)
@@ -5087,6 +5166,8 @@ func receive_shield(
 
 	if amount > 0:
 		CombatFX.burst(self, "shield", amount)
+		if character_data != null and character_data.class_role == "Vanguard":
+			character_animation.brace()
 	current_shield += amount
 
 	shield_timer = max(
@@ -5115,6 +5196,8 @@ func damage_shield_directly(
 	)
 
 	current_shield -= removed
+	if removed > 0:
+		CombatFX.burst(self, "shield_break", removed)
 
 	if current_shield <= 0:
 
@@ -5244,6 +5327,7 @@ func activate_eclipse_dance(
 			35.0
 		)
 
+		CombatFX.melee(self, dance_target)
 		dance_target.take_damage(
 			max(
 				1,
@@ -5280,6 +5364,7 @@ func activate_phantom_assault(
 		if not assault_target.is_alive:
 			break
 
+		CombatFX.melee(self, assault_target)
 		assault_target.take_damage(
 			max(
 				1,
@@ -5343,6 +5428,7 @@ func activate_seismic_breaker(
 		) > 90.0:
 			continue
 
+		CombatFX.impact_trace(self, enemy, "slow")
 		enemy.take_damage(
 			max(
 				1,
@@ -5392,10 +5478,12 @@ func activate_siege_cannon(
 		main_target.global_position
 	)
 
+	CombatFX.impact_trace(self, main_target, "mark")
 	main_target.apply_knockback(
 		self,
 		push_distance
 	)
+	CombatFX.dash_trace(main_target, old_position, main_target.global_position)
 
 	for enemy in get_living_enemies():
 
@@ -5406,6 +5494,7 @@ func activate_siege_cannon(
 			old_position
 		) <= 55.0:
 
+			CombatFX.impact_trace(self, enemy, "mark")
 			enemy.take_damage(
 				4,
 				self,
@@ -5472,6 +5561,7 @@ func activate_phantom_bulwark(
 	#
 	# A visual phantom scene can replace this later.
 
+	CombatFX.dash_trace(self, _old_position, global_position)
 	untargetable_until = (
 		combat_time()
 		+ 0.75
@@ -6155,10 +6245,13 @@ func dash_toward_target(
 		)
 	)
 
+	var trace_start: Vector2 = global_position
 	move_to_open_hex(global_position + (
 		direction
 		* actual_distance
 	))
+	CombatFX.dash_trace(self, trace_start, global_position, false)
+
 
 func dash_away_from(
 	source: CharacterBody2D,
@@ -6174,10 +6267,13 @@ func dash_away_from(
 		)
 	)
 
+	var trace_start: Vector2 = global_position
 	move_to_open_hex(global_position + (
 		direction
 		* distance
 	))
+	CombatFX.dash_trace(self, trace_start, global_position, false)
+
 
 func jump_near_target(
 	jump_target: CharacterBody2D,
@@ -6197,11 +6293,14 @@ func jump_near_target(
 
 		direction = Vector2.LEFT
 
+	var trace_start: Vector2 = global_position
 	move_to_open_hex((
 		jump_target.global_position
 		+ direction
 		* distance_from_target
 	), true)
+	CombatFX.dash_trace(self, trace_start, global_position, true)
+
 
 func blink_behind_target(
 	blink_target: CharacterBody2D,
@@ -6217,11 +6316,14 @@ func blink_behind_target(
 		)
 	)
 
+	var trace_start: Vector2 = global_position
 	move_to_open_hex((
 		blink_target.global_position
 		+ direction
 		* distance
 	), true)
+	CombatFX.dash_trace(self, trace_start, global_position, false)
+
 
 func perform_sidestep(
 	step_target: CharacterBody2D,
@@ -6242,10 +6344,12 @@ func perform_sidestep(
 		toward_target.x
 	)
 
+	var trace_start: Vector2 = global_position
 	move_to_open_hex(global_position + (
 		perpendicular
 		* distance
 	))
+	CombatFX.dash_trace(self, trace_start, global_position, false)
 
 # =========================================================
 # MARKSMAN STEADY AIM
@@ -6269,10 +6373,13 @@ func gain_steady_aim_stack() -> void:
 	if not class_synergy_active:
 		return
 
+	var old_aim_stacks: int = steady_aim_stacks
 	steady_aim_stacks = min(
 		STEADY_AIM_MAX_STACKS,
 		steady_aim_stacks + 1
 	)
+	if steady_aim_stacks > old_aim_stacks:
+		CombatFX.synergy_cue(self, "aim_stack", steady_aim_stacks)
 
 # =========================================================
 # CURRENT MOVE SPEED
@@ -6341,13 +6448,7 @@ func get_movement_stop_range() -> float:
 func get_natural_attack_hexes() -> int:
 	if character_data == null:
 		return 1
-	match character_data.class_role:
-		"Marksman":
-			return 3
-		"Support":
-			return 2
-		_:
-			return 1
+	return character_data.get_natural_attack_hexes()
 
 func get_attack_range_hexes() -> int:
 	var reach: int = get_natural_attack_hexes() + range_hex_bonus
@@ -6525,7 +6626,8 @@ func get_temporary_damage_bonus() -> int:
 # =========================================================
 
 func heal(
-	amount: int
+	amount: int,
+	healer: CharacterBody2D = null
 ) -> void:
 
 	if not is_alive:
@@ -6534,6 +6636,9 @@ func heal(
 	var restored: int = min(amount, max_health - current_health)
 	if restored > 0:
 		CombatFX.burst(self, "heal", restored)
+		if is_instance_valid(healer) and healer.character_data != null and healer.character_data.character_name == "Melora" and healer != self:
+			CombatFX.impact_trace(healer, self, "beam")
+		BattleStats.record_healing(self, healer, restored)
 	current_health += amount
 
 	current_health = min(
@@ -6590,6 +6695,8 @@ func receive_mark(
 	marked_timer = (
 		duration
 	)
+	if is_alive:
+		CombatFX.burst(self, "mark")
 
 # =========================================================
 # DEBUFF HELPERS
@@ -6835,6 +6942,7 @@ func trigger_united_colony_death_bonus() -> void:
 		ally.united_colony_damage_bonus += (
 			UNITED_COLONY_DEATH_DAMAGE_BONUS
 		)
+		CombatFX.synergy_cue(ally, "colony_signal_cue", UNITED_COLONY_DEATH_DAMAGE_BONUS)
 
 		ally.debug_log(
 			"United Colony! "

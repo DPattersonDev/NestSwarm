@@ -124,6 +124,20 @@ var combat_over: bool = false
 
 var winner_label: Label
 var score_label: Label
+var hud: PanelContainer
+var hud_content: VBoxContainer
+var roster_panel: GridContainer
+var roster_rows: Array[Dictionary] = []
+var results_panel: VBoxContainer
+const BattleStats = preload("res://scripts/combat_statistics.gd")
+const CombatPace = preload("res://scripts/combat_pace_preview.gd")
+# Zero (normal launch) leaves all existing timing untouched. Debug local
+# benchmarks may request one of the explicit preview speeds before entering.
+var combat_preview_pace_override: float = 0.0
+var combat_preview_simulated_seconds: float = 0.0
+const ALLY_COLOR := Color("#7de3ff")
+const ENEMY_COLOR := Color("#ffb580")
+
 
 
 # =========================================================
@@ -151,7 +165,23 @@ var selected_character_was_defeated: bool = false
 # =========================================================
 
 func _ready() -> void:
+	# The PvP host swaps this script for a derived network battle. Never scale
+	# that scene or an active planning timer. A player may explicitly select
+	# the offline VS AI preview; command-line overrides are debug-only.
+	var preview := 0.0
+	var networked := multiplayer.has_multiplayer_peer() and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer)
+	if get_script().resource_path == "res://game.gd" and not networked and not GameState.between_round_phase_active:
+		if GameState.ai_challenge_active and GameState.ai_combat_preview_pace < 1.0:
+			preview = GameState.ai_combat_preview_pace
+		if OS.is_debug_build():
+			var debug_pace := combat_preview_pace_override if combat_preview_pace_override > 0.0 else CombatPace.requested_pace()
+			if debug_pace > 0.0:
+				preview = debug_pace
+	set_physics_process(CombatPace.begin(get_instance_id(), preview))
 	RenderingServer.set_default_clear_color(Color("171e2b"))
+	if GameState.current_round == 1:
+		BattleStats.reset()
+
 
 	add_child(preload("res://scripts/arena_board.gd").new())
 
@@ -271,6 +301,7 @@ func _ready() -> void:
 	for unit in get_tree().get_nodes_in_group("Characters"):
 		if unit.get_parent() == self:
 			battlefield.register(unit)
+			_add_roster_entry(unit)
 
 
 # =========================================================
@@ -329,6 +360,13 @@ func create_full_roster() -> void:
 # GAME LOOP
 # =========================================================
 
+func _physics_process(delta: float) -> void:
+	if CombatPace.advance(get_instance_id(), delta):
+		combat_preview_simulated_seconds += delta
+
+func _exit_tree() -> void:
+	CombatPace.restore(get_instance_id())
+
 func _process(
 	_delta: float
 ) -> void:
@@ -347,7 +385,7 @@ func _process(
 # BATTLEFIELD CLICK DETECTION
 # =========================================================
 
-func _input(
+func _unhandled_input(
 	event: InputEvent
 ) -> void:
 
@@ -363,7 +401,8 @@ func _input(
 		return
 
 
-	select_character_at_mouse()
+	if not combat_over and hud.visible:
+		select_character_at_mouse()
 
 
 # =========================================================
@@ -390,7 +429,7 @@ func select_character_at_mouse() -> void:
 
 		if not is_instance_valid(
 			character
-		):
+		) or character.get_parent() != self:
 			continue
 
 
@@ -419,24 +458,20 @@ func select_character_at_mouse() -> void:
 	if closest_character == null:
 
 		selected_battle_character = null
+		var board = get_node_or_null("HexBattlefield")
+		if is_instance_valid(board):
+			board.inspect_unit(null)
 
 		selected_character_was_defeated = false
 
-		ledger_panel.visible = false
+		ledger_title_label.text = "Select a unit to inspect"
+		ledger_stats_label.text = ""
+		ledger_effects_label.text = ""
 
 		return
 
 
-	selected_battle_character = (
-		closest_character
-	)
-
-
-	selected_character_was_defeated = false
-
-	ledger_panel.visible = true
-
-	update_battle_ledger()
+	_select_battle_unit(closest_character)
 
 
 # =========================================================
@@ -831,6 +866,8 @@ func end_round(
 
 	# Stop all characters before anything else happens.
 	stop_all_combat_processing()
+	CombatPace.restore(get_instance_id())
+	set_physics_process(false)
 
 
 	GameState.record_round_winner(
@@ -914,55 +951,51 @@ func end_round(
 # =========================================================
 
 func end_match() -> void:
-
-	var match_winner = (
-		GameState.get_match_winner()
-	)
-
-
-	print("====================")
-
-
-	print(
-		"TEAM ",
-		match_winner,
-		" WINS THE MATCH!"
-	)
-
-
-	print("====================")
+	var match_winner: int = GameState.get_match_winner()
+	print("TEAM ", match_winner, " WINS THE MATCH!")
+	winner_label.text = "VICTORY" if match_winner == 1 else "DEFEAT"
+	winner_label.add_theme_color_override("font_color", ALLY_COLOR if match_winner == 1 else ENEMY_COLOR)
+	winner_label.show()
+	roster_panel.hide()
+	hud_content.get_node("TeamHeadings").hide()
+	ledger_panel.hide()
+	selected_battle_character = null
+	var board = get_node_or_null("HexBattlefield")
+	if is_instance_valid(board):
+		board.inspect_unit(null)
+	_show_match_results()
 
 
-	if GameState.ai_challenge_active:
-		winner_label.text = (
-			("PLAYER WINS" if match_winner == 1 else "AI WINS")
-			+ " THE AI CHALLENGE!\n\n"
-			+ str(GameState.player_round_wins)
-			+ " - "
-			+ str(GameState.enemy_round_wins)
-		)
-	else:
-		winner_label.text = (
-			"TEAM "
-			+ str(match_winner)
-			+ " WINS THE MATCH!\n\n"
-			+ str(GameState.player_round_wins)
-			+ " - "
-			+ str(GameState.enemy_round_wins)
-		)
-
-
-	winner_label.visible = true
-
-
-	await get_tree().create_timer(
-		4.0
-	).timeout
-
-
-	get_tree().change_scene_to_file(
-		"res://Scene/MainMenu.tscn"
-	)
+func _show_match_results() -> void:
+	results_panel.show()
+	var totals: Dictionary = BattleStats.summary()
+	var summary := Label.new()
+	summary.text = "MATCH TOTALS\n\nPlayer\n%d HP damage · %d HP restored\n\nOpponent\n%d HP damage · %d HP restored" % [
+		totals[1]["damage"], totals[1]["healing"], totals[2]["damage"], totals[2]["healing"]
+	]
+	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	summary.add_theme_font_size_override("font_size", 17)
+	results_panel.add_child(summary)
+	var leader := Label.new()
+	leader.text = BattleStats.contributor_text()
+	leader.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	leader.add_theme_font_size_override("font_size", 16)
+	results_panel.add_child(leader)
+	var note := Label.new()
+	note.text = "HP damage excludes shield absorption and overkill. Contributor credits direct damage and effective healing; unattributed effects count in team totals."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_size_override("font_size", 12)
+	results_panel.add_child(note)
+	var rematch := Button.new()
+	rematch.text = "PLAY AGAIN"
+	rematch.custom_minimum_size.y = 42
+	rematch.pressed.connect(func(): get_tree().change_scene_to_file("res://Scene/CharacterSelect.tscn"))
+	results_panel.add_child(rematch)
+	var menu := Button.new()
+	menu.text = "MAIN MENU"
+	menu.custom_minimum_size.y = 42
+	menu.pressed.connect(func(): get_tree().change_scene_to_file("res://Scene/MainMenu.tscn"))
+	results_panel.add_child(menu)
 
 
 # =========================================================
@@ -970,202 +1003,148 @@ func end_match() -> void:
 # =========================================================
 
 func create_battle_ui() -> void:
+	hud = PanelContainer.new()
+	hud.name = "BattleHUD"
+	hud.z_index = 25
+	hud.mouse_filter = Control.MOUSE_FILTER_STOP
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color("#171e2bef")
+	frame.border_color = Color("#836347")
+	frame.set_border_width_all(1)
+	frame.set_corner_radius_all(5)
+	frame.content_margin_left = 13.0
+	frame.content_margin_right = 13.0
+	frame.content_margin_top = 12.0
+	frame.content_margin_bottom = 12.0
+	hud.add_theme_stylebox_override("panel", frame)
+	add_child(hud)
+	hud_content = VBoxContainer.new()
+	hud_content.add_theme_constant_override("separation", 9)
+	hud.add_child(hud_content)
+	score_label = Label.new()
+	score_label.name = "Score"
+	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	score_label.add_theme_font_size_override("font_size", 21)
+	score_label.add_theme_color_override("font_color", Color("#ffe4ae"))
+	score_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hud_content.add_child(score_label)
 
 	winner_label = Label.new()
+	winner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	winner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	winner_label.add_theme_font_size_override("font_size", 25)
+	winner_label.hide()
+	hud_content.add_child(winner_label)
 
-	add_child(
-		winner_label
-	)
-
-
-	winner_label.visible = false
-	winner_label.text = ""
-
-
-	winner_label.position = Vector2(
-		680,
-		90
-	)
-
-	winner_label.size = Vector2(
-		500,
-		140
-	)
-
-
-	winner_label.add_theme_font_size_override(
-		"font_size",
-		32
-	)
-
-
-	winner_label.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-
-	winner_label.vertical_alignment = (
-		VERTICAL_ALIGNMENT_CENTER
-	)
-
-
-	score_label = Label.new()
-
-	add_child(
-		score_label
-	)
-
-
-	score_label.position = Vector2(
-		720,
-		10
-	)
-
-	score_label.size = Vector2(
-		300,
-		50
-	)
-
-
-	score_label.add_theme_font_size_override(
-		"font_size",
-		22
-	)
-
-
-	score_label.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-
+	var labels := HBoxContainer.new()
+	labels.name = "TeamHeadings"
+	hud_content.add_child(labels)
+	for team in [1, 2]:
+		var heading := Label.new()
+		heading.text = "YOU  ·  ALLIES" if team == 1 else "OPPONENT"
+		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		heading.add_theme_color_override("font_color", ALLY_COLOR if team == 1 else ENEMY_COLOR)
+		labels.add_child(heading)
+	roster_panel = GridContainer.new()
+	roster_panel.columns = 2
+	roster_panel.add_theme_constant_override("h_separation", 6)
+	roster_panel.add_theme_constant_override("v_separation", 4)
+	hud_content.add_child(roster_panel)
 
 	create_battle_ledger()
+	results_panel = VBoxContainer.new()
+	results_panel.add_theme_constant_override("separation", 14)
+	results_panel.hide()
+	hud_content.add_child(results_panel)
+
+	# Private PvP has its own host/guest roster, score and result UI.
+	hud.visible = not has_signal("round_finished")
+	get_viewport().size_changed.connect(_layout_battle_hud)
+	_layout_battle_hud()
 
 
-# =========================================================
-# CREATE BATTLE LEDGER
-# =========================================================
+func _layout_battle_hud() -> void:
+	var viewport_size := get_viewport_rect().size
+	hud.position = Vector2(680, 16)
+	hud.size = Vector2(maxf(330.0, viewport_size.x - 700.0), maxf(640.0, viewport_size.y - 34.0))
+
+
+func _add_roster_entry(unit: Node) -> void:
+	var button := Button.new()
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = 32
+	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_color_override("font_color", ALLY_COLOR if unit.team_id == 1 else ENEMY_COLOR)
+	button.add_theme_color_override("font_hover_color", ALLY_COLOR if unit.team_id == 1 else ENEMY_COLOR)
+	button.text = unit.get_character_name()
+	var entry := {"unit": weakref(unit), "name": unit.get_character_name(), "team": unit.team_id, "button": button}
+	roster_rows.append(entry)
+	roster_panel.add_child(button)
+	# Units spawn as a player block and an opponent block; interleave their columns.
+	var team_index: int = 0
+	for row in roster_rows:
+		if row["team"] == unit.team_id:
+			team_index += 1
+	roster_panel.move_child(button, mini(roster_panel.get_child_count() - 1, (team_index - 1) * 2 + unit.team_id - 1))
+	button.pressed.connect(func():
+		var character = entry["unit"].get_ref()
+		if is_instance_valid(character) and character.is_alive and not combat_over:
+			_select_battle_unit(character)
+	)
+
+
+func _update_roster() -> void:
+	for entry in roster_rows:
+		var button: Button = entry["button"]
+		var unit = entry["unit"].get_ref()
+		if not is_instance_valid(unit) or not unit.is_alive:
+			button.text = entry["name"] + "  ·  KO"
+			button.disabled = true
+		else:
+			button.text = "%s  %d/%d" % [entry["name"], unit.current_health, unit.max_health]
+			button.disabled = combat_over
+
+
+func _select_battle_unit(unit: Node) -> void:
+	selected_battle_character = unit
+	selected_character_was_defeated = false
+	var board = get_node_or_null("HexBattlefield")
+	if is_instance_valid(board):
+		board.inspect_unit(unit)
+	ledger_panel.show()
+	update_battle_ledger()
+
 
 func create_battle_ledger() -> void:
-
 	ledger_panel = PanelContainer.new()
-
-	add_child(
-		ledger_panel
-	)
-
-
-	ledger_panel.position = Vector2(
-		320,
-		470
-	)
-
-	ledger_panel.size = Vector2(
-		520,
-		155
-	)
-
-
-	ledger_panel.visible = false
-
-
-	ledger_panel.mouse_filter = (
-		Control.MOUSE_FILTER_IGNORE
-	)
-
-
-	var ledger_container = VBoxContainer.new()
-
-
-	ledger_container.mouse_filter = (
-		Control.MOUSE_FILTER_IGNORE
-	)
-
-
-	ledger_panel.add_child(
-		ledger_container
-	)
-
-
+	ledger_panel.name = "BattleLedger"
+	ledger_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hud_content.add_child(ledger_panel)
+	var ledger_content := VBoxContainer.new()
+	ledger_panel.add_child(ledger_content)
 	ledger_title_label = Label.new()
-
-	ledger_title_label.text = ""
-
-	ledger_title_label.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-
-	ledger_title_label.add_theme_font_size_override(
-		"font_size",
-		17
-	)
-
-	ledger_title_label.mouse_filter = (
-		Control.MOUSE_FILTER_IGNORE
-	)
-
-	ledger_container.add_child(
-		ledger_title_label
-	)
-
-
-	var ledger_columns = HBoxContainer.new()
-
-	ledger_columns.mouse_filter = (
-		Control.MOUSE_FILTER_IGNORE
-	)
-
-	ledger_container.add_child(
-		ledger_columns
-	)
-
-
+	ledger_title_label.text = "Select a unit to inspect"
+	ledger_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ledger_title_label.add_theme_font_size_override("font_size", 18)
+	ledger_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ledger_content.add_child(ledger_title_label)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	ledger_content.add_child(scroll)
+	var details := VBoxContainer.new()
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	details.add_theme_constant_override("separation", 10)
+	scroll.add_child(details)
 	ledger_stats_label = Label.new()
-
-	ledger_stats_label.text = ""
-
-	ledger_stats_label.custom_minimum_size = Vector2(
-		250,
-		115
-	)
-
-	ledger_stats_label.add_theme_font_size_override(
-		"font_size",
-		13
-	)
-
-	ledger_stats_label.mouse_filter = (
-		Control.MOUSE_FILTER_IGNORE
-	)
-
-	ledger_columns.add_child(
-		ledger_stats_label
-	)
-
-
+	ledger_stats_label.add_theme_font_size_override("font_size", 15)
+	ledger_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	details.add_child(ledger_stats_label)
 	ledger_effects_label = Label.new()
-
-	ledger_effects_label.text = ""
-
-	ledger_effects_label.custom_minimum_size = Vector2(
-		250,
-		115
-	)
-
-	ledger_effects_label.autowrap_mode = (
-		TextServer.AUTOWRAP_WORD_SMART
-	)
-
-	ledger_effects_label.add_theme_font_size_override(
-		"font_size",
-		12
-	)
-
-	ledger_effects_label.mouse_filter = (
-		Control.MOUSE_FILTER_IGNORE
-	)
-
-	ledger_columns.add_child(
-		ledger_effects_label
-	)
+	ledger_effects_label.add_theme_font_size_override("font_size", 13)
+	ledger_effects_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	details.add_child(ledger_effects_label)
 
 
 # =========================================================
@@ -1173,7 +1152,7 @@ func create_battle_ledger() -> void:
 # =========================================================
 
 func update_battle_ledger() -> void:
-
+	_update_roster()
 	if selected_battle_character == null:
 		return
 
@@ -1317,7 +1296,12 @@ func update_battle_ledger() -> void:
 		)
 		+ "\n"
 		+ "Range: "
-		+ str(character.attack_range)
+		+ str(character.get_attack_range_hexes())
+		+ " hexes"
+		+ "\n"
+		+ "Natural: "
+		+ str(character.get_natural_attack_hexes())
+		+ " hexes (amber = extended)"
 		+ "\n"
 		+ "Cooldown: "
 		+ str(
@@ -1327,6 +1311,10 @@ func update_battle_ledger() -> void:
 			)
 		)
 		+ " sec"
+		+ "\n"
+		+ "Fire rate: "
+		+ str(snapped(1.0 / maxf(0.01, character.get_current_attack_cooldown()), 0.01))
+		+ " attacks/sec"
 		+ "\n"
 		+ "Target: "
 		+ target_name
@@ -1798,57 +1786,12 @@ func get_live_effect_text(
 	# PLAYER UPGRADES
 	# =====================================================
 
-	if character.team_id == 1:
-
-		var character_name: String = (
-			character.get_character_name()
-		)
-
-
-		if GameState.character_upgrades.has(
-			character_name
-		):
-
-			var upgrades = (
-				GameState.character_upgrades[
-					character_name
-				]
-			)
-
-
-			if upgrades.size() > 0:
-
-				var upgrade_names: Array[String] = []
-
-
-				for upgrade in upgrades:
-
-					if upgrade.has(
-						"name"
-					):
-
-						upgrade_names.append(
-							str(
-								upgrade["name"]
-							)
-						)
-
-
-				if upgrade_names.size() > 0:
-
-					lines.append(
-						"UPGRADES: "
-						+ ", ".join(
-							upgrade_names
-						)
-					)
-
-
-	else:
-
-		lines.append(
-			"UPGRADES: None"
-		)
+	var loadouts: Dictionary = GameState.character_upgrades if character.team_id == 1 else GameState.enemy_character_upgrades
+	var upgrade_names: Array[String] = []
+	for upgrade in loadouts.get(character.get_character_name(), []):
+		if upgrade.has("name"):
+			upgrade_names.append(str(upgrade["name"]))
+	lines.append("UPGRADES: " + (", ".join(upgrade_names) if not upgrade_names.is_empty() else "None"))
 
 
 	if lines.size() == 0:
@@ -1871,14 +1814,4 @@ func get_live_effect_text(
 
 func update_score_label() -> void:
 
-	var series_prefix := "BEST OF 7  |  " if GameState.ai_challenge_active else ""
-	score_label.text = (
-		series_prefix
-		+ "ROUND "
-		+ str(GameState.current_round)
-		+ "     "
-		+ str(GameState.player_round_wins)
-		+ " - "
-		+ str(GameState.enemy_round_wins)
-		+ ("  (FIRST TO 4)" if GameState.ai_challenge_active else "")
-	)
+	score_label.text = "ROUND %d  ·  FIRST TO %d\nPLAYER  %d  —  %d  OPPONENT" % [GameState.current_round, GameState.wins_needed, GameState.player_round_wins, GameState.enemy_round_wins]

@@ -73,8 +73,13 @@ class_name CharacterData
 @export var damage: int = 10
 @export var move_speed: float = 100.0
 
-# Actual distance from which this character can perform attacks.
+# Legacy pixel reach used by previews and pixel-distance abilities.
 @export var attack_range: float = 70.0
+
+# Optional authored natural range on the hex board. Zero keeps the current
+# class default (1 melee, 2 support, 3 marksman). The pixel range above remains
+# in use by preview and pixel-distance abilities; do not convert it implicitly.
+@export_range(0, 8, 1) var attack_reach_hexes: int = 0
 
 # Base seconds between basic attacks. Lower = faster.
 @export var attack_cooldown: float = 1.0
@@ -87,3 +92,16 @@ class_name CharacterData
 # Temporary design information describing
 # the character's basic attack style.
 @export var basic_attack_style: String = ""
+
+
+# Share the authored/default reach with combat, draft cards and other UI.
+func get_natural_attack_hexes() -> int:
+	if attack_reach_hexes > 0:
+		return clampi(attack_reach_hexes, 1, 8)
+	match class_role:
+		"Marksman":
+			return 3
+		"Support":
+			return 2
+		_:
+			return 1

@@ -619,8 +619,9 @@ func create_character_card_text(
 	card_text += (
 		"RANGE: "
 		+ str(
-			character.attack_range
+			character.get_natural_attack_hexes()
 		)
+		+ " hex"
 	)
 
 

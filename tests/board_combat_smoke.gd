@@ -89,8 +89,13 @@ func run() -> void:
 	attacker.attack_target()
 	check(attacker.attack_timer > 0, "Attack cooldown must reserve immediately before await")
 	check(victim.current_health == hp and victim.current_shield == shield, "Damage occurred before release/projectile arrival")
-	await create_timer(0.22).timeout
-	check(victim.current_health < hp or victim.current_shield < shield, "Projectile did not deliver damage")
+	# The 0.07 s anticipation and 0.12 s projectile await separate frames.
+	# Poll for arrival within half a second (still below Aurex's cooldown),
+	# rather than requiring both timer wake-ups inside an exact 0.22 s window.
+	var delivery_deadline := create_timer(0.50)
+	while delivery_deadline.time_left > 0.0 and victim.current_health == hp and victim.current_shield == shield:
+		await process_frame
+	check(victim.current_health < hp or victim.current_shield < shield, "Projectile did not deliver damage within 0.50 s")
 	check(attacker.attack_count == 1, "Async attack fired repeatedly before cooldown")
 	attacker.set_physics_process(false)
 	var anim = attacker.character_animation
@@ -117,7 +122,7 @@ func run() -> void:
 	attacker.set_physics_process(false)
 	var before_cancel: int = victim.current_health
 	var shield_before_cancel: int = victim.current_shield
-	await create_timer(0.25).timeout
+	await create_timer(0.50).timeout
 	check(victim.current_health == before_cancel and victim.current_shield == shield_before_cancel, "Pending attack damaged after round stop")
 	attacker.queue_free()
 	victim.queue_free()

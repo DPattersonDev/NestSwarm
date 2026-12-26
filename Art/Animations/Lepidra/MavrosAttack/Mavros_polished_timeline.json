@@ -1,0 +1,128 @@
+{
+  "character": "Mavros",
+  "size": [
+    560,
+    460
+  ],
+  "cols": 6,
+  "rows": 4,
+  "release": 0.07,
+  "recovery": 0.22,
+  "frames": [
+    {
+      "time": 0.0,
+      "key_pose": "ready",
+      "kind": "key"
+    },
+    {
+      "time": 0.007333333333333332,
+      "key_pose": "ready\u2192windup",
+      "kind": "mesh_inbetween"
+    },
+    {
+      "time": 0.014666666666666665,
+      "key_pose": "ready\u2192windup",
+      "kind": "mesh_inbetween"
+    },
+    {
+      "time": 0.022,
+      "key_pose": "windup",
+      "kind": "key"
+    },
+    {
+      "time": 0.03,
+      "key_pose": "windup\u2192plant_turn",
+      "kind": "occlusion_hold"
+    },
+    {
+      "time": 0.038,
+      "key_pose": "windup\u2192plant_turn",
+      "kind": "mesh_inbetween"
+    },
+    {
+      "time": 0.046,
+      "key_pose": "plant_turn",
+      "kind": "key"
+    },
+    {
+      "time": 0.054,
+      "key_pose": "plant_turn\u2192release",
+      "kind": "mesh_inbetween"
+    },
+    {
+      "time": 0.062,
+      "key_pose": "plant_turn\u2192release",
+      "kind": "mesh_inbetween"
+    },
+    {
+      "time": 0.07,
+      "key_pose": "release",
+      "kind": "key"
+    },
+    {
+      "time": 0.086,
+      "key_pose": "release_hold",
+      "kind": "hold"
+    },
+    {
+      "time": 0.09466666666666666,
+      "key_pose": "release\u2192turn_follow",
+      "kind": "mesh_inbetween"
+    },
+    {
+      "time": 0.10333333333333333,
+      "key_pose": "release\u2192turn_follow",
+      "kind": "mesh_inbetween"
+    },
+    {
+      "time": 0.112,
+      "key_pose": "turn_follow",
+      "kind": "key"
+    },
+    {
+      "time": 0.12333333333333334,
+      "key_pose": "turn_follow\u2192retract_up",
+      "kind": "mesh_inbetween"
+    },
+    {
+      "time": 0.13466666666666666,
+      "key_pose": "turn_follow\u2192retract_up",
+      "kind": "mesh_inbetween"
+    },
+    {
+      "time": 0.146,
+      "key_pose": "retract_up",
+      "kind": "key"
+    },
+    {
+      "time": 0.15733333333333333,
+      "key_pose": "retract_up\u2192recover",
+      "kind": "occlusion_hold"
+    },
+    {
+      "time": 0.16866666666666666,
+      "key_pose": "retract_up\u2192recover",
+      "kind": "occlusion_hold"
+    },
+    {
+      "time": 0.18,
+      "key_pose": "recover",
+      "kind": "key"
+    },
+    {
+      "time": 0.189,
+      "key_pose": "recover\u2192ready_end",
+      "kind": "mesh_inbetween"
+    },
+    {
+      "time": 0.19799999999999998,
+      "key_pose": "recover\u2192ready_end",
+      "kind": "mesh_inbetween"
+    },
+    {
+      "time": 0.207,
+      "key_pose": "ready_end",
+      "kind": "key"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+condition,scenario,seed,swapped,winner_draft,seconds,remaining_hp_a,remaining_hp_b,observed_attack_starts_a,observed_attack_starts_b,effective_hp_Brontis,trial_brontis_hp
+control_second_seed,Anttalope vs Caraphex,626,False,B,23.08,0,195,53,58,300,0
+control_second_seed,Anttalope vs Caraphex,626,True,B,28.39,0,37,63,54,300,0
+control_second_seed,Caraphex vs Formicara,631,False,A,28.88,236,0,79,75,300,0
+control_second_seed,Caraphex vs Formicara,631,True,A,31.97,228,0,85,73,300,0
+control_second_seed,Caraphex vs Lepidra,632,False,A,19.74,465,0,59,56,300,0
+control_second_seed,Caraphex vs Lepidra,632,True,A,19.65,490,0,60,54,300,0
+control_second_seed,Caraphex vs Scolyra,630,False,A,23.08,94,0,51,66,300,0
+control_second_seed,Caraphex vs Scolyra,630,True,A,25.11,70,0,52,64,300,0
+control_second_seed,Vesper vs Caraphex,622,False,B,23.63,0,358,70,64,300,0
+control_second_seed,Vesper vs Caraphex,622,True,B,24.7,0,298,79,66,300,0
+candidate,Anttalope vs Caraphex,625,False,B,26.0,0,125,56,58,275,220
+candidate,Anttalope vs Caraphex,625,True,B,22.92,0,121,55,54,275,220
+candidate,Caraphex vs Formicara,630,False,A,31.47,178,0,80,81,275,220
+candidate,Caraphex vs Formicara,630,True,A,33.96,134,0,84,77,275,220
+candidate,Caraphex vs Lepidra,631,False,A,18.63,477,0,59,53,275,220
+candidate,Caraphex vs Lepidra,631,True,A,19.74,453,0,59,52,275,220
+candidate,Caraphex vs Scolyra,629,False,A,26.92,44,0,55,66,275,220
+candidate,Caraphex vs Scolyra,629,True,A,25.91,80,0,54,65,275,220
+candidate,Vesper vs Caraphex,621,False,B,20.53,0,429,60,64,275,220
+candidate,Vesper vs Caraphex,621,True,B,25.54,0,247,78,64,275,220
