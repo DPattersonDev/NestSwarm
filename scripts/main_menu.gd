@@ -14,6 +14,17 @@ static var session_background := ""
 
 
 func _ready() -> void:
+	var menu := _menu_shell("NESTSWARM")
+	var buttons := VBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 9)
+	menu.add_child(buttons)
+	buttons.add_child(_menu_button("PLAY", _on_play_button_pressed, true))
+	buttons.add_child(_menu_button("CHARACTERS", _on_character_button_pressed))
+	buttons.add_child(_menu_button("STORE", _on_store_button_pressed))
+	buttons.add_child(_menu_button("SETTINGS", _on_settings_button_pressed))
+
+
+func _menu_shell(heading: String) -> VBoxContainer:
 	var background := TextureRect.new()
 	background.name = "Background"
 	background.texture = _background_for_session()
@@ -51,7 +62,7 @@ func _ready() -> void:
 	center.add_child(menu)
 
 	var title := Label.new()
-	title.text = "NESTSWARM"
+	title.text = heading
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var title_font := SystemFont.new()
 	title_font.font_names = PackedStringArray(["Georgia", "Nimbus Roman", "Noto Serif"])
@@ -70,14 +81,7 @@ func _ready() -> void:
 	divider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	menu.add_child(divider)
 
-	var buttons := VBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 9)
-	menu.add_child(buttons)
-	buttons.add_child(_menu_button("PLAY", _on_play_button_pressed, true))
-	buttons.add_child(_menu_button("AI CHALLENGE", _on_ai_challenge_button_pressed))
-	buttons.add_child(_menu_button("PRIVATE PVP", _on_pvp_button_pressed))
-	buttons.add_child(_menu_button("CHARACTERS", _on_character_button_pressed))
-	buttons.add_child(_menu_button("SETTINGS", _on_settings_button_pressed))
+	return menu
 
 
 func _background_for_session() -> Texture2D:
@@ -160,16 +164,11 @@ func _button_style(fill: Color, border: Color) -> StyleBoxFlat:
 
 
 func _on_play_button_pressed() -> void:
-	GameState.configure_standard_match()
-	get_tree().change_scene_to_file("res://Scene/CharacterSelect.tscn")
-
-func _on_ai_challenge_button_pressed() -> void:
-	get_tree().change_scene_to_file("res://Scene/AIChallenge.tscn")
+	get_tree().change_scene_to_file("res://Scene/PlayMenu.tscn")
 
 
-func _on_pvp_button_pressed() -> void:
-	GameState.configure_standard_match()
-	get_tree().change_scene_to_file("res://Scene/PrivatePvp.tscn")
+func _on_store_button_pressed() -> void:
+	get_tree().change_scene_to_file("res://Scene/Store.tscn")
 
 
 func _on_character_button_pressed() -> void:

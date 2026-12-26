@@ -118,8 +118,8 @@ func _button(value: String, callback: Callable, parent: Node = body) -> Button:
 func _show_lobby(message: String = "") -> void:
 	phase = "lobby"
 	_clear_ui()
-	status.text = "NESTSWARM  •  PRIVATE PVP TEST"
-	_text("Two Windows PCs • Host and Join • Same game version required")
+	status.text = "NESTSWARM  •  CASUAL PVP"
+	_text("Private match • Host and Join • Same game version required")
 	_text("Across different Wi-Fi networks: connect through Tailscale first. Enter the host’s Tailscale IP below. No public matchmaking is included.")
 	address = LineEdit.new()
 	address.placeholder_text = "Host Tailscale IP (100.x.x.x) or LAN IP"
@@ -135,7 +135,7 @@ func _show_lobby(message: String = "") -> void:
 	_text("Default UDP port: 24567. Allow the game through Windows Firewall on your trusted network. Both players keep Tailscale running.")
 	if not message.is_empty():
 		_text(message)
-	_button("Back to Main Menu", _leave)
+	_button("Back to Play", _leave)
 
 func host_match(port: int = PORT) -> void:
 	_close_network()
@@ -547,4 +547,4 @@ func _server_disconnected() -> void:
 		_abort("The host disconnected. The match was cancelled. Join again to restart.")
 
 func _leave() -> void:
-	get_tree().change_scene_to_file("res://Scene/MainMenu.tscn")
+	get_tree().change_scene_to_file("res://Scene/PlayMenu.tscn")

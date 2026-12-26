@@ -1,13 +1,13 @@
 # NESTSWARM private PVP playtest
 
-Two players can play the existing 4 versus 4 combat across two Windows PCs. This is an isolated playtest mode on `feat/private-pvp`; offline Play and the character browser remain available. Use the same build on both PCs.
+Two players can play the existing 4 versus 4 combat across two Windows PCs. The private playtest is offered under **Play → Casual PvP**; offline VS AI, Local Custom Match, and the character browser remain available. Use the same build on both PCs.
 
 ## Start on Windows
 
 1. Extract the entire Windows ZIP on both PCs. Run `NESTSWARM_Private_PVP.exe`.
 2. Install and sign in to Tailscale on both PCs: https://tailscale.com/docs/install/windows . Use your own accounts. The host can share their PC with the friend from the Tailscale Machines page; the friend accepts the invitation: https://tailscale.com/docs/features/sharing . Alternatively, both PCs can belong to an authorized shared tailnet.
 3. Confirm the friend can reach the host's Tailscale address. Sharing and access rules must permit the friend to connect to the host. Do not share account passwords.
-4. Open **PRIVATE PVP TEST** from the game menu on both PCs.
+4. Open **PLAY → CASUAL PVP** from the game menu on both PCs.
 5. Host: leave the UDP port at **24567** and select **Host Match**. Send your friend the host PC's Tailscale IP (typically `100.x.x.x`) and port.
 6. Friend: enter that IP and matching port, then select **Join Match**. A connection error or timeout returns to the lobby with troubleshooting guidance.
 7. If Windows Firewall asks, allow this game on the trusted network used for the connection. If blocked, allow inbound UDP 24567 for the game/Tailscale interface. Do not disable the firewall. Tailscale avoids needing a public-IP router port-forward for this setup.
@@ -31,7 +31,7 @@ The host is always the **lower** team; the friend is always the **upper** team. 
 
 ## Test in Godot instead
 
-Check out `feat/private-pvp`, import `project.godot` in Godot 4.4.1 or a compatible Godot 4 version, run the main scene and select **PRIVATE PVP TEST**. Both PCs must use matching files. The Windows export preset is included; install matching Godot export templates before exporting it yourself.
+Use the same project revision on both computers, import `project.godot` in Godot 4.4.1 or a compatible Godot 4 version, run the main scene and select **PLAY → CASUAL PVP**. Both PCs must use matching files. The Windows export preset is included; install matching Godot export templates before exporting it yourself.
 
 ## Validation commands
 
