@@ -86,6 +86,9 @@ func run() -> void:
 	await click(screen.character_buttons[5])
 	check(screen.selected_characters.size() == 4 and not screen.start_button.disabled, "Only four selected enables real continue")
 	check(screen.synergy_header.text == "TEAM SYNERGIES  •  3 ACTIVE", "Actual selected team has Vesper, Vanguard, Marksman bonuses")
+	await process_frame
+	await process_frame
+	check(screen.character_grid.get_global_rect().end.y <= screen.body_scroll.get_global_rect().end.y + 2.0, "All eight cards stay visible after activating three synergies")
 	await click(screen.character_buttons[1])
 	check(screen.selected_characters.size() == 4 and screen.inspected_index == 1, "Fifth card cannot select but still inspectable")
 	await click(screen.squad_buttons[1])

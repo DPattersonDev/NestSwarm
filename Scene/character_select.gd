@@ -251,6 +251,9 @@ var synergy_panel: PanelContainer
 var faction_rows: VBoxContainer
 var class_rows: VBoxContainer
 var synergy_header: Label
+var faction_heading: Label
+var class_heading: Label
+var synergy_explain: Label
 var inspector_panel: PanelContainer
 var inspector_scroll: ScrollContainer
 var detail_name: Label
@@ -649,10 +652,10 @@ func _rebuild_offer_cards() -> void:
 func _create_synergy_panel(parent: VBoxContainer) -> void:
 	synergy_panel = PanelContainer.new()
 	synergy_panel.name = "DraftSynergies"
-	synergy_panel.add_theme_stylebox_override("panel", _box(PANEL, EDGE, 9, 9))
+	synergy_panel.add_theme_stylebox_override("panel", _box(PANEL, EDGE, 9, 7))
 	parent.add_child(synergy_panel)
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 6)
+	content.add_theme_constant_override("separation", 4)
 	synergy_panel.add_child(content)
 	synergy_header = _label("TEAM SYNERGIES", 13, PAPER, true)
 	content.add_child(synergy_header)
@@ -663,19 +666,22 @@ func _create_synergy_panel(parent: VBoxContainer) -> void:
 	factions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	factions.add_theme_constant_override("separation", 3)
 	columns.add_child(factions)
-	factions.add_child(_label("FACTIONS", 11, GOLD, true))
+	faction_heading = _label("FACTIONS", 11, GOLD, true)
+	factions.add_child(faction_heading)
 	faction_rows = VBoxContainer.new()
-	faction_rows.add_theme_constant_override("separation", 3)
+	faction_rows.add_theme_constant_override("separation", 2)
 	factions.add_child(faction_rows)
 	var classes := VBoxContainer.new()
 	classes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	classes.add_theme_constant_override("separation", 3)
 	columns.add_child(classes)
-	classes.add_child(_label("CLASSES", 11, GREEN, true))
+	class_heading = _label("CLASSES", 11, GREEN, true)
+	classes.add_child(class_heading)
 	class_rows = VBoxContainer.new()
-	class_rows.add_theme_constant_override("separation", 3)
+	class_rows.add_theme_constant_override("separation", 2)
 	classes.add_child(class_rows)
-	content.add_child(_label("Bonuses activate at 2 and 4 allies.", 11, MUTED, false, true))
+	synergy_explain = _label("Bonuses activate at 2 and 4 allies.", 11, MUTED, false, true)
+	content.add_child(synergy_explain)
 
 
 func _update_synergies() -> void:
@@ -693,7 +699,7 @@ func _fill_synergy_rows(parent: VBoxContainer, counts: Dictionary, active: Dicti
 		parent.remove_child(child)
 		child.queue_free()
 	if counts.is_empty():
-		parent.add_child(_label("No recruits yet", 11, MUTED))
+		parent.add_child(_label("No recruits yet", 15 if narrow_layout else 11, MUTED))
 		return
 	var keys: Array = counts.keys()
 	keys.sort_custom(func(a: String, b: String) -> bool:
@@ -708,27 +714,27 @@ func _fill_synergy_rows(parent: VBoxContainer, counts: Dictionary, active: Dicti
 			tooltip += "2 allies — %s: %s\n4 allies — %s: %s" % [definition[0][0], definition[0][1], definition[1][0], definition[1][1]]
 		var chip := PanelContainer.new()
 		var active_fill := Color("#332b1d") if accent == GOLD else Color("#123319")
-		chip.add_theme_stylebox_override("panel", _box(active_fill if tier > 0 else TILE, accent.darkened(0.35) if tier > 0 else Color("#2c3b48"), 5, 4))
+		chip.add_theme_stylebox_override("panel", _box(active_fill if tier > 0 else TILE, accent.darkened(0.35) if tier > 0 else Color("#2c3b48"), 5, 3))
 		chip.tooltip_text = tooltip
 		parent.add_child(chip)
 		var lines := VBoxContainer.new()
 		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lines.add_theme_constant_override("separation", 1)
 		chip.add_child(lines)
-		lines.add_child(_label("%s  %d/%d%s" % [key, count, next_threshold, "  ✓" if tier > 0 else ""], 12, accent if tier > 0 else PAPER, true, true))
+		lines.add_child(_label("%s  %d/%d%s" % [key, count, next_threshold, "  ✓" if tier > 0 else ""], 16 if narrow_layout else 12, accent if tier > 0 else PAPER, true, true))
 		if tier > 0 and definition.size() >= 2:
-			lines.add_child(_label(str(definition[1 if tier == 4 else 0][0]), 10, accent, false, true))
+			lines.add_child(_label(str(definition[1 if tier == 4 else 0][0]), 14 if narrow_layout else 10, accent, false, true))
 
 
 func _create_inspector(parent: VBoxContainer) -> void:
 	inspector_panel = PanelContainer.new()
 	inspector_panel.name = "RecruitInspector"
 	inspector_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	inspector_panel.custom_minimum_size.y = 270
-	inspector_panel.add_theme_stylebox_override("panel", _box(PANEL, EDGE, 9, 10))
+	inspector_panel.custom_minimum_size.y = 245
+	inspector_panel.add_theme_stylebox_override("panel", _box(PANEL, EDGE, 9, 8))
 	parent.add_child(inspector_panel)
 	var inspector := VBoxContainer.new()
-	inspector.add_theme_constant_override("separation", 5)
+	inspector.add_theme_constant_override("separation", 4)
 	inspector_panel.add_child(inspector)
 	var title_row := HBoxContainer.new()
 	inspector.add_child(title_row)
@@ -747,11 +753,11 @@ func _create_inspector(parent: VBoxContainer) -> void:
 	var heading := HBoxContainer.new()
 	heading.add_theme_constant_override("separation", 6)
 	inspector.add_child(heading)
-	detail_portrait = _texture(Vector2(48, 48))
+	detail_portrait = _texture(Vector2(44, 44))
 	heading.add_child(detail_portrait)
 	var labels := VBoxContainer.new()
 	labels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	labels.add_theme_constant_override("separation", 2)
+	labels.add_theme_constant_override("separation", 1)
 	heading.add_child(labels)
 	detail_name = _label("", 20, PAPER, true, true)
 	labels.add_child(detail_name)
@@ -776,7 +782,7 @@ func _create_inspector(parent: VBoxContainer) -> void:
 	inspector_scroll = ScrollContainer.new()
 	inspector_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	inspector_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	inspector_scroll.custom_minimum_size.y = 90
+	inspector_scroll.custom_minimum_size.y = 73
 	inspector.add_child(inspector_scroll)
 	var abilities := VBoxContainer.new()
 	abilities.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -858,7 +864,7 @@ func _update_inspector() -> void:
 	detail_role.text = "%s • %s" % [member.faction, member.class_role]
 	detail_status.text = "ON YOUR TEAM" if owned else "AVAILABLE RECRUIT"
 	detail_status.add_theme_color_override("font_color", GOLD if owned else BLUE)
-	detail_stats.text = "HP %d  •  ATK %d  •  SPD %s\nRNG %d hex  •  CD %.2fs (base)" % [member.max_health, member.damage, str(snappedf(member.move_speed, 0.1)).trim_suffix(".0"), member.get_natural_attack_hexes(), member.attack_cooldown]
+	detail_stats.text = "HP %d • ATK %d • SPD %s • %d hex • %.2fs" % [member.max_health, member.damage, str(snappedf(member.move_speed, 0.1)).trim_suffix(".0"), member.get_natural_attack_hexes(), member.attack_cooldown]
 	var basic: Dictionary = UpgradeDatabase.get_basic_ability(member.basic_ability_id)
 	var special: Dictionary = UpgradeDatabase.get_special(member.character_name)
 	detail_basic_tab.text = "BASIC\n" + str(basic.get("name", "No assigned ability"))
@@ -916,8 +922,9 @@ func _update_responsive_layout() -> void:
 	start_button.add_theme_font_size_override("font_size", 20 if narrow_layout else 15)
 	start_button.custom_minimum_size.x = 300 if narrow_layout else 240
 	return_to_recruits.visible = narrow_layout
-	inspector_panel.custom_minimum_size.y = 340 if narrow_layout else 270
-	detail_name.add_theme_font_size_override("font_size", 26 if narrow_layout else 20)
+	inspector_panel.custom_minimum_size.y = 340 if narrow_layout else 245
+	inspector_scroll.custom_minimum_size.y = 110 if narrow_layout else 73
+	detail_name.add_theme_font_size_override("font_size", 26 if narrow_layout else 19)
 	detail_role.add_theme_font_size_override("font_size", 17 if narrow_layout else 12)
 	detail_status.add_theme_font_size_override("font_size", 15 if narrow_layout else 11)
 	detail_stats.add_theme_font_size_override("font_size", 16 if narrow_layout else 11)
@@ -927,7 +934,13 @@ func _update_responsive_layout() -> void:
 	detail_instinct.add_theme_font_size_override("font_size", 15 if narrow_layout else 11)
 	for tab in [detail_basic_tab, detail_special_tab]:
 		tab.add_theme_font_size_override("font_size", 16 if narrow_layout else 11)
-		tab.custom_minimum_size.y = 56 if narrow_layout else 40
+		tab.custom_minimum_size.y = 56 if narrow_layout else 38
+	return_to_recruits.add_theme_font_size_override("font_size", 18 if narrow_layout else 14)
+	synergy_header.add_theme_font_size_override("font_size", 18 if narrow_layout else 13)
+	faction_heading.add_theme_font_size_override("font_size", 15 if narrow_layout else 11)
+	class_heading.add_theme_font_size_override("font_size", 15 if narrow_layout else 11)
+	synergy_explain.add_theme_font_size_override("font_size", 15 if narrow_layout else 11)
+	_update_synergies()
 
 
 # Existing art only. Crop transparent padding in memory and resample so small
