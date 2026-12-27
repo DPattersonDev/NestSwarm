@@ -1,0 +1,5 @@
+# Mavros V3 flexible feather meshes — review only
+
+Standalone Godot fixture compares V2's rigid wing/coat sprites with V3 deforming texture-backed quad strips, anchored at the layer pivots. Rear and forward wings fold during the torso roll; outer coat feathers bend and trail during run and attack. Original art, spear, all IK and timing remain unchanged. The effect is clearer enlarged and modest at true 56px scale; no newly authored side/back anatomy, and this is not a full continuous body turn or production integration.
+
+Run from project root: `godot --path . res://Review/MavrosRigV3/Preview.tscn` or append `-- pace75`. Headless geometry test: `godot --headless --path . --script res://Review/MavrosRigV3/test.gd`. 221 attack samples, 180 idle, 3,202 steady locomotion, 362 transitions passed: reach error 0; grip .000043 px, foot .000068 px, stance slip .000110 px and attack planted-foot .000063 px. Real graphical 1152x760 video at 100% and 75% was inspected in both phases. No new live 4v4 comparison conducted; no production files modified.
