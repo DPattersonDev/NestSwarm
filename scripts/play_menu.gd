@@ -7,9 +7,10 @@ func _ready() -> void:
 	buttons.add_theme_constant_override("separation", 9)
 	menu.add_child(buttons)
 	_add_mode(buttons, "VS AI", _on_ai_pressed, true)
-	_add_mode(buttons, "CASUAL PVP", _on_casual_pressed)
-	_add_mode(buttons, "RANKED • IN DEVELOPMENT", _on_ranked_pressed)
-	_add_mode(buttons, "LOCAL CUSTOM MATCH", _on_custom_pressed)
+	if not OS.has_feature("web"):
+		_add_mode(buttons, "CASUAL PVP", _on_casual_pressed)
+		_add_mode(buttons, "RANKED • IN DEVELOPMENT", _on_ranked_pressed)
+		_add_mode(buttons, "LOCAL CUSTOM MATCH", _on_custom_pressed)
 	_add_mode(buttons, "BACK", func(): get_tree().change_scene_to_file("res://Scene/MainMenu.tscn"))
 
 
