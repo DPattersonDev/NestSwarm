@@ -200,7 +200,7 @@ func _add_profile_summary(menu: VBoxContainer) -> void:
 	panel.add_child(column)
 	var label := Label.new()
 	label.name = "ProfileSummary"
-	label.text = "LOCAL PLAYER   •   LEVEL %d   •   %d NECTAR" % [progress.level, progress.nectar] if progress.available else "LOCAL PROFILE UNAVAILABLE"
+	label.text = "LOCAL GUEST   •   LEVEL %d   •   %d LOCAL NECTAR" % [progress.level, progress.nectar] if progress.available else "LOCAL GUEST PROFILE UNAVAILABLE"
 	label.add_theme_color_override("font_color", Color("#ffe4ae"))
 	label.add_theme_font_size_override("font_size", 16)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

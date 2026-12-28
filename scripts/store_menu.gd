@@ -14,7 +14,7 @@ func _ready() -> void:
 	menu.add_child(panel)
 
 	var message := Label.new()
-	message.text = "NECTAR SHOP\nNo items available yet.\n\nREAL-MONEY PURCHASES\nNot available in this local preview."
+	message.text = "LOCAL NECTAR SHOP\nGuest balance stays on this device.\nNo items available yet.\n\nREAL-MONEY PURCHASES\nNot available in this local preview."
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message.add_theme_font_size_override("font_size", 16)
 	message.add_theme_color_override("font_color", Color("#f2dcb8"))

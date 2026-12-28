@@ -45,7 +45,7 @@ func _build_form(message: String = "") -> void:
 		player.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		panel_column.add_child(player)
 		var balance := Label.new()
-		balance.text = "Server profile: %d XP • %d Nectar\nOnline earning is not enabled yet." % [data.xp,data.nectar] if not data.is_empty() else "Server profile temporarily unavailable."
+		balance.text = "Online profile: %d XP • %d online Nectar\nOnline earning is not enabled yet." % [data.xp,data.nectar] if not data.is_empty() else "Online profile temporarily unavailable."
 		balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		panel_column.add_child(balance)
 		_add_action("REFRESH PROFILE", _on_refresh)
@@ -63,6 +63,8 @@ func _build_form(message: String = "") -> void:
 		password.max_length = 72
 		_add_action("SIGN IN", _on_sign_in, true)
 		_add_action("CREATE ACCOUNT", _on_create)
+		_add_action("FORGOT PASSWORD", _on_recover)
+		actions.back().disabled = not AccountService.recovery_configured()
 		if not AccountService.configured():
 			for action in actions:
 				action.disabled = true
@@ -70,7 +72,7 @@ func _build_form(message: String = "") -> void:
 			email.editable = false
 			name_input.editable = false
 	var note := Label.new()
-	note.text = "Guest play and local Nectar stay separate. Recovery and deletion are not available in this preview."
+	note.text = "Local guest XP and Nectar stay on this device. Online balances are separate and start at zero. Account deletion is not available yet."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x = 320
 	note.add_theme_font_size_override("font_size", 13)
@@ -137,6 +139,14 @@ func _on_create() -> void:
 	var result: Dictionary = await AccountService.create_account(address, credential, display_name)
 	credential = ""
 	_finish(result)
+
+func _on_recover() -> void:
+	if waiting:
+		return
+	_wait_for_request()
+	var address := email.text.strip_edges()
+	password.clear()
+	_finish(await AccountService.request_password_recovery(address))
 
 func _on_refresh() -> void:
 	if waiting:

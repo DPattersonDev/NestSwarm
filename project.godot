@@ -49,3 +49,4 @@ renderer/rendering_method.private_pvp="gl_compatibility"
 account_url="https://fbgubainejlryblumitn.supabase.co"
 account_publishable_key="sb_publishable_kJJUdJrp2HcSvTA7QO4IBA_0Z0as3vK"
 account_requests_enabled=false
+account_recovery_enabled=false

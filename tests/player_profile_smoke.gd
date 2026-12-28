@@ -133,7 +133,7 @@ func run() -> void:
 	check(profile.settle(match_id, "extreme", wins, losses).is_empty(), "Conflicting replay rejected")
 	check(await click("MAIN MENU", "res://Scene/MainMenu.tscn"), "Post-match menu navigation")
 	var summary: Label = current_scene.find_child("ProfileSummary", true, false)
-	check(summary != null and summary.text.contains("%d NECTAR" % actual.nectar), "Home wallet reflects completed match")
+	check(summary != null and summary.text.contains("%d LOCAL NECTAR" % actual.nectar), "Home wallet reflects completed match")
 	check(await click("STORE", "res://Scene/Store.tscn"), "Store navigation")
 	summary = current_scene.find_child("ProfileSummary", true, false)
 	check(summary != null and summary.text.contains("LEVEL %d" % actual.level), "Store reflects player level")

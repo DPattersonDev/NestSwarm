@@ -22,6 +22,14 @@ func button(node: Node, caption: String) -> Button:
 			return result
 	return null
 
+func label_contains(node: Node, snippet: String) -> bool:
+	if node is Label and node.text.contains(snippet):
+		return true
+	for child in node.get_children():
+		if label_contains(child, snippet):
+			return true
+	return false
+
 func fixture(ok: bool, code: int, data = null) -> Dictionary:
 	return {"ok": ok, "code": code, "data": data}
 
@@ -56,7 +64,8 @@ func run() -> void:
 		await process_frame
 	await click("PLAYER ACCOUNT")
 	check(current_scene.scene_file_path == "res://Scene/AccountMenu.tscn", "Real menu navigation")
-	check(button(current_scene, "CREATE ACCOUNT").disabled and button(current_scene, "SIGN IN").disabled, "Unconfigured flow refuses requests")
+	check(label_contains(current_scene, "Local guest XP and Nectar"), "Distinct wallet explanation visible")
+	check(button(current_scene, "CREATE ACCOUNT").disabled and button(current_scene, "SIGN IN").disabled and button(current_scene, "FORGOT PASSWORD").disabled, "Unconfigured flow refuses requests")
 	await click("BACK TO MAIN MENU")
 	check(button(current_scene, "PLAY") != null, "Guest play remains accessible")
 	# Inject explicit mock at the same autoload node; actual GUI and service
@@ -64,6 +73,19 @@ func run() -> void:
 	service.set_script(MOCK)
 	await click("PLAYER ACCOUNT")
 	check(button(current_scene,"SIGN IN") != null, "Mock-configured real GUI")
+	fill()
+	service.responses.append(fixture(true, 200, {}))
+	await click("FORGOT PASSWORD")
+	check(not service.signed_in() and service.calls.back().path == "/auth/v1/recover" and service.calls.back().payload == {"email":"fixture@example.invalid"}, "Recovery uses email only, no session")
+	var recovery_note: String = current_scene.find_child("AccountStatus", true, false).text
+	fill()
+	service.responses.append(fixture(false, 422, {"error_code":"user_not_found"}))
+	await click("FORGOT PASSWORD")
+	check(current_scene.find_child("AccountStatus", true, false).text == recovery_note, "Recovery is non-enumerating")
+	fill()
+	service.responses.append(fixture(false, 429))
+	await click("FORGOT PASSWORD")
+	check(current_scene.find_child("AccountStatus", true, false).text.contains("Too many attempts"), "Recovery rate limit visible")
 	fill()
 	service.responses.append(fixture(true, 200, session()))
 	await click("CREATE ACCOUNT")
@@ -97,7 +119,7 @@ func run() -> void:
 	check(service.calls[-3].path == "/auth/v1/token?grant_type=password" and service.calls[-2].path == "/auth/v1/user", "Password endpoint then server identity check")
 	check(service.calls.back().path.contains("id=eq." + USER_ID) and service.calls.back().token == "mock_access_token" and service.calls.back().method == HTTPClient.METHOD_GET, "Profile read scoped and authorized")
 	check(service.profile().nectar == 0 and root.get_node("PlayerProfile").progress() == offline_before, "Offline wallet never imported")
-	check(button(current_scene, "SIGN OUT") != null, "Actual signed-in screen visible")
+	check(button(current_scene, "SIGN OUT") != null and label_contains(current_scene, "0 online Nectar"), "Actual signed-in screen has explicit online wallet")
 	service.responses.append(fixture(true, 200, [{"id":OTHER_ID,"display_name":"WrongBee","online_xp":99,"online_nectar":99}]))
 	await click("REFRESH PROFILE")
 	check(service.profile().is_empty() and service.signed_in(), "Cross-user profile response rejected")

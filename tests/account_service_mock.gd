@@ -6,6 +6,9 @@ var calls: Array[Dictionary] = []
 func configured() -> bool:
 	return true
 
+func recovery_configured() -> bool:
+	return true
+
 func _request(path: String, method: HTTPClient.Method, payload: Dictionary, token: String = "") -> Dictionary:
 	calls.append({"path": path, "method": method, "payload": payload.duplicate(true), "token": token})
 	await get_tree().process_frame

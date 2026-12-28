@@ -27,6 +27,24 @@ func _valid_config(url: String, key: String) -> bool:
 func configured() -> bool:
 	return _enabled
 
+# Separate launch gate: only enable after a first-party HTTPS recovery page
+# and mail delivery have been verified. No recovery token is accepted by the game.
+func recovery_configured() -> bool:
+	return configured() and bool(ProjectSettings.get_setting("nestswarm/account_recovery_enabled", false))
+
+func request_password_recovery(email: String) -> Dictionary:
+	if not recovery_configured() or _busy or signed_in():
+		return _error("Password recovery is not available yet.")
+	if not _valid_email(email):
+		return _error("Enter your email address.")
+	_busy = true
+	var result := await _request("/auth/v1/recover", HTTPClient.METHOD_POST, {"email": email})
+	_busy = false
+	if int(result.get("code", 0)) in [0, 429] or int(result.get("code", 0)) >= 500:
+		return _fail_for(result, "Password recovery is temporarily unavailable.")
+	# Do not distinguish existing accounts from unknown addresses.
+	return {"ok": true, "message": "If the address can receive a recovery link, check your email. Complete the reset on the official NestSwarm account page, then return here and sign in."}
+
 func signed_in() -> bool:
 	return _identity_connected and not _access.is_empty() and Time.get_ticks_msec() < _expires_at
 
