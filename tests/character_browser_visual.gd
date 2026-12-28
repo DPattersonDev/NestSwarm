@@ -59,16 +59,27 @@ func run() -> void:
  browser.details_scroll.scroll_vertical = 10000
  await capture("details.png")
  check(browser.details_scroll.scroll_vertical > 0, "Ability and faction panel scrolls")
- for clan in browser.Catalog.CLANS:
-  browser._all_clans()
-  browser._toggle_clan(clan)
-  for i in browser.filtered.size():
-   browser._select_index(i)
+ # Switch directly between every pair of clan filters with native GUI clicks.
+ for first in browser.Catalog.CLANS:
+  for second in browser.Catalog.CLANS:
+   await click(browser.all_button.get_global_rect().get_center())
+   await click(browser.clan_buttons[first].get_global_rect().get_center())
+   check(browser.selected_clans == [first], "Native first clan selected")
+   await click(browser.clan_buttons[second].get_global_rect().get_center())
+   var expected: String = "" if first == second else second
+   check(browser.filtered.size() == (30 if expected.is_empty() else 5), "Native exclusive filter count")
+   check(browser.selected_clans.size() == (0 if expected.is_empty() else 1), "At most one clan active")
+   for clan in browser.Catalog.CLANS:
+    var color: Color = browser.clan_buttons[clan].get_theme_color("font_color")
+    check(color == (browser.GOLD if clan == expected else browser.PAPER), "Only active clan is highlighted")
+   check(browser.all_button.get_theme_color("font_color") == (browser.GOLD if expected.is_empty() else browser.PAPER), "All Clans highlight matches state")
+   if not expected.is_empty():
+    for data in browser.filtered:
+     check(data.faction == expected, "Only selected clan in roster")
    await settle()
-   var portrait_rect: Rect2 = browser.portrait.get_global_rect()
-   check(root.get_visible_rect().encloses(portrait_rect), "Portrait stays in viewport")
+   check(root.get_visible_rect().encloses(browser.portrait.get_global_rect()), "Portrait stays in viewport")
    check(browser.details_scroll.size.x > 0 and browser.details_scroll.size.y > 0, "Details remain visible")
- browser._all_clans()
+ await click(browser.all_button.get_global_rect().get_center())
  await click(browser.clan_buttons["Caraphex"].get_global_rect().get_center())
  check(browser.filtered.size() == 5, "Native clan-filter click")
  root.size = Vector2i(1152, 760)

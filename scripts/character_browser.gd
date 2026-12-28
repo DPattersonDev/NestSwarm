@@ -154,14 +154,14 @@ func _build() -> void:
  clans.add_theme_constant_override("separation", 12)
  sidebar.add_child(clans)
  clans.add_child(_label("C L A N S", 20, GOLD))
- clans.add_child(_body("Choose one or more", 15, MUTED))
+ clans.add_child(_body("Choose a clan", 15, MUTED))
  all_button = _button("All Clans", _all_clans)
  all_button.name = "AllClans"
  clans.add_child(all_button)
  for clan in Catalog.CLANS:
   var button := _button(clan, _toggle_clan.bind(clan))
   button.name = clan + "Filter"
-  button.tooltip_text = "Show or hide %s characters" % clan
+  button.tooltip_text = "Show only %s characters" % clan
   clan_buttons[clan] = button
   clans.add_child(button)
  var sidebar_space := Control.new()
@@ -404,9 +404,10 @@ func _all_clans() -> void:
  _apply_filters()
 
 func _toggle_clan(clan: String) -> void:
- if selected_clans.has(clan):
-  selected_clans.erase(clan)
- else:
+ # Each clan is an exclusive view. Clicking it again returns to All Clans.
+ var was_selected := selected_clans.has(clan)
+ selected_clans.clear()
+ if not was_selected:
   selected_clans.append(clan)
  _apply_filters()
 
