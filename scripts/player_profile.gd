@@ -3,6 +3,8 @@ extends Node
 ## One trusted local writer; not an online account or cash wallet.
 const VERSION := 1
 const MAX_LEVEL := 25
+const REVIEW_CONTRACT_ID := "vesper_caraphex_trial"
+const REVIEW_CONTRACT_COST := 100
 const DEFAULT_PATH := "user://nest_swarm_profile_v1.json"
 const DIFFICULTIES := {"easy": [20, 40], "medium": [25, 50], "hard": [30, 60], "extreme": [35, 70]}
 var _path := ""
@@ -43,8 +45,14 @@ func open_profile(path: String) -> Error:
 			return ERR_FILE_CORRUPT
 		xp += expected.xp
 		nectar += expected.nectar
-	# No spending exists yet; ledger totals must agree with the save.
+	# Gross earned Nectar stays reconciled with match ledger for older local previews.
+	# Review-only entitlements deduct from available Nectar, never from gross earnings.
 	if xp != loaded.total_xp or nectar != loaded.nectar:
+		return ERR_FILE_CORRUPT
+	var entitlements = loaded.get("review_entitlements", {})
+	if not entitlements is Dictionary or entitlements.size() > 1:
+		return ERR_FILE_CORRUPT
+	if not entitlements.is_empty() and (entitlements.get(REVIEW_CONTRACT_ID) != REVIEW_CONTRACT_COST or nectar < REVIEW_CONTRACT_COST):
 		return ERR_FILE_CORRUPT
 	loaded.total_xp = int(loaded.total_xp)
 	loaded.nectar = int(loaded.nectar)
@@ -71,7 +79,7 @@ func progress() -> Dictionary:
 		remaining -= required
 		level += 1
 		required = 250 + 50 * (level - 1)
-	return {"level": level, "xp": remaining if level < MAX_LEVEL else 0, "next_xp": required if level < MAX_LEVEL else 0, "lifetime_xp": lifetime, "nectar": int(_profile.get("nectar", 0)), "matches": _profile.get("matches", {}).size(), "available": available}
+	return {"level": level, "xp": remaining if level < MAX_LEVEL else 0, "next_xp": required if level < MAX_LEVEL else 0, "lifetime_xp": lifetime, "nectar": int(_profile.get("nectar", 0)) - (REVIEW_CONTRACT_COST if owns_review_contract() else 0), "matches": _profile.get("matches", {}).size(), "available": available}
 
 ## A completed, legal four-win match is the only payable event.
 ## Copy/flush/rename before changing memory. Repeated or conflicting IDs
@@ -114,3 +122,21 @@ func _write_atomically(next: Dictionary) -> Error:
 	if error != OK:
 		DirAccess.remove_absolute(temp)
 	return error
+
+# Local preview only. One permanent unlock, no receipt or online entitlement.
+func owns_review_contract() -> bool:
+	return available and _profile.get("review_entitlements", {}).has(REVIEW_CONTRACT_ID)
+
+func unlock_review_contract() -> String:
+	if not available:
+		return "unavailable"
+	if owns_review_contract():
+		return "already_owned"
+	if progress().nectar < REVIEW_CONTRACT_COST:
+		return "insufficient"
+	var next := _profile.duplicate(true)
+	next["review_entitlements"] = {REVIEW_CONTRACT_ID: REVIEW_CONTRACT_COST}
+	if _write_atomically(next) != OK:
+		return "save_failed"
+	_profile = next
+	return "unlocked"

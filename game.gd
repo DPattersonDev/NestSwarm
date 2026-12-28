@@ -1002,7 +1002,12 @@ func _show_match_results() -> void:
 	var rematch := Button.new()
 	rematch.text = "PLAY AGAIN"
 	rematch.custom_minimum_size.y = 42
-	rematch.pressed.connect(func(): get_tree().change_scene_to_file("res://Scene/CharacterSelect.tscn"))
+	rematch.pressed.connect(func():
+		if GameState.review_contract_active and GameState.start_review_contract():
+			get_tree().change_scene_to_file("res://Scene/Placement.tscn")
+		else:
+			get_tree().change_scene_to_file("res://Scene/CharacterSelect.tscn")
+	)
 	results_panel.add_child(rematch)
 	var menu := Button.new()
 	menu.text = "MAIN MENU"
