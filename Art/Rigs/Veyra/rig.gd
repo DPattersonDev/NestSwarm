@@ -13,8 +13,8 @@ const DATA = {
         235
       ],
       "offset": [
-        -153,
-        -102
+        -137,
+        -107
       ],
       "parent": "forearm"
     },
@@ -24,30 +24,41 @@ const DATA = {
         181
       ],
       "offset": [
-        -21,
-        -65
+        -17,
+        -61
+      ],
+      "parent": "body"
+    },
+    "shoulder_cap": {
+      "pivot": [
+        172,
+        150
+      ],
+      "offset": [
+        -28,
+        -21
       ],
       "parent": "body"
     },
     "forearm": {
       "pivot": [
-        154,
-        207
+        151,
+        192
       ],
       "offset": [
-        -18,
-        -23
+        -16,
+        -16
       ],
       "parent": "upper_arm"
     },
     "upper_arm": {
       "pivot": [
-        168,
-        151
+        172,
+        150
       ],
       "offset": [
-        -35,
-        -24
+        -38,
+        -21
       ],
       "parent": "body"
     },
@@ -57,18 +68,18 @@ const DATA = {
         139
       ],
       "offset": [
-        -50,
-        -98
+        -48,
+        -94
       ],
       "parent": "body"
     },
     "near_lower": {
       "pivot": [
         267,
-        340
+        337
       ],
       "offset": [
-        -21,
+        -16,
         -17
       ],
       "parent": "near_upper"
@@ -90,8 +101,8 @@ const DATA = {
         344
       ],
       "offset": [
-        -46,
-        -18
+        -42,
+        -17
       ],
       "parent": "far_upper"
     },
@@ -101,7 +112,7 @@ const DATA = {
         250
       ],
       "offset": [
-        -65,
+        -61,
         -10
       ],
       "parent": "body"
@@ -112,30 +123,19 @@ const DATA = {
         237
       ],
       "offset": [
-        -39,
+        -35,
         -8
       ],
       "parent": "body"
     },
     "wing_upper": {
       "pivot": [
-        168,
-        154
+        170,
+        163
       ],
       "offset": [
-        -163,
-        -18
-      ],
-      "parent": "body"
-    },
-    "wing_lower": {
-      "pivot": [
-        172,
-        190
-      ],
-      "offset": [
-        -120,
-        17
+        -166,
+        -39
       ],
       "parent": "body"
     },
@@ -243,11 +243,11 @@ func pose(t: float,idle_clock: float,active: bool) -> void:
 	var hit:=smoothstep(0.,RELEASE,t)*(1.-smoothstep(0.10,LENGTH,t))
 	var follow:=sin(clampf((t-RELEASE)/(LENGTH-RELEASE),0.,1.)*PI)
 	if HERO=="Veyra":
-		body.position+=Vector2(8.*hit-3.*anticipation,8.*hit)
+		body.position+=Vector2(12.*hit-3.*anticipation,11.*hit)
 		body.rotation=0.045*hit-0.04*anticipation
-		_angle("upper_arm",-0.16*anticipation+0.13*hit)
-		_angle("forearm",0.20*anticipation-0.18*hit)
-		_angle("spear",-0.15*anticipation+0.15*hit)
+		_angle("upper_arm",0.10*anticipation-0.23*hit)
+		_angle("forearm",0.15*anticipation-0.21*hit)
+		_angle("spear",-0.08*anticipation+0.43*hit)
 		_angle("shield",-0.09*hit)
 		_angle("coat",0.05*follow)
 	elif HERO=="Melora":
@@ -264,10 +264,10 @@ func pose(t: float,idle_clock: float,active: bool) -> void:
 		_angle("near_hook",-0.08*anticipation+0.15*hit)
 		_angle("far_arm",0.10*anticipation-0.12*follow)
 		_angle("far_hook",0.04*anticipation-0.13*follow)
-	_angle("wing_upper",-0.06*anticipation+0.12*follow)
+	_angle("wing_upper",-0.03*anticipation+0.065*follow)
 	_angle("wing_lower",0.10*anticipation-0.07*follow)
 	_angle("head",-body.rotation*0.7)
-	_legs(Vector2(8.*hit,0),Vector2.ZERO)
+	_legs(Vector2(13.*hit,0),Vector2.ZERO)
 func _step(phase:float,stride:float)->Vector2:
 	var p:=fposmod(phase,1.0)
 	if p<0.5: return Vector2(lerpf(stride/2.,-stride/2.,p*2.),0.)

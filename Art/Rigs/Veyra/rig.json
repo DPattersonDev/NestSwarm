@@ -11,8 +11,8 @@
         235
       ],
       "offset": [
-        -153,
-        -102
+        -137,
+        -107
       ],
       "parent": "forearm"
     },
@@ -22,30 +22,41 @@
         181
       ],
       "offset": [
-        -21,
-        -65
+        -17,
+        -61
+      ],
+      "parent": "body"
+    },
+    "shoulder_cap": {
+      "pivot": [
+        172,
+        150
+      ],
+      "offset": [
+        -28,
+        -21
       ],
       "parent": "body"
     },
     "forearm": {
       "pivot": [
-        154,
-        207
+        151,
+        192
       ],
       "offset": [
-        -18,
-        -23
+        -16,
+        -16
       ],
       "parent": "upper_arm"
     },
     "upper_arm": {
       "pivot": [
-        168,
-        151
+        172,
+        150
       ],
       "offset": [
-        -35,
-        -24
+        -38,
+        -21
       ],
       "parent": "body"
     },
@@ -55,18 +66,18 @@
         139
       ],
       "offset": [
-        -50,
-        -98
+        -48,
+        -94
       ],
       "parent": "body"
     },
     "near_lower": {
       "pivot": [
         267,
-        340
+        337
       ],
       "offset": [
-        -21,
+        -16,
         -17
       ],
       "parent": "near_upper"
@@ -88,8 +99,8 @@
         344
       ],
       "offset": [
-        -46,
-        -18
+        -42,
+        -17
       ],
       "parent": "far_upper"
     },
@@ -99,7 +110,7 @@
         250
       ],
       "offset": [
-        -65,
+        -61,
         -10
       ],
       "parent": "body"
@@ -110,30 +121,19 @@
         237
       ],
       "offset": [
-        -39,
+        -35,
         -8
       ],
       "parent": "body"
     },
     "wing_upper": {
       "pivot": [
-        168,
-        154
+        170,
+        163
       ],
       "offset": [
-        -163,
-        -18
-      ],
-      "parent": "body"
-    },
-    "wing_lower": {
-      "pivot": [
-        172,
-        190
-      ],
-      "offset": [
-        -120,
-        17
+        -166,
+        -39
       ],
       "parent": "body"
     },
