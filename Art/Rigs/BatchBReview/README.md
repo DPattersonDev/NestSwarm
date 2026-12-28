@@ -1,0 +1,4 @@
+# Batch B: preliminary cutout motion review
+Source-ready frames: exact original 443px first-cell atlas for Nyzara, Veltrix and Brontis. Each contains 8 independently transformed parts plus the core. Polygon splits and pivots authored by hand. No artwork replacement.
+Open preview.tscn in Godot 4.8; top row enlarged, lower row 70px. Idle, locomotion, and specific strikes: Nyzara claw/tail, Veltrix aim/recoil, Brontis shield/fist. Attack keeps core and feet stationary. Locomotion uses hierarchical forward kinematics, NOT planted-foot IK. Occluded joints lack dedicated hidden art; narrow residual seams remain at large scale. Review only; NOT ready to register in live combat.
+`rig.gd` API: pose(t,idle_clock,active), locomotion_pose(run_clock,speed,weight,idle_clock), configure_for_battle(). 70px foot-centred coordinates. No gameplay stat/release changes or calls. A true attack-release sync and planted geometry must be verified in live combat prior to installation. 

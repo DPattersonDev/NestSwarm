@@ -1,0 +1,118 @@
+{
+  "name": "Veltrix",
+  "origin": [
+    208,
+    405
+  ],
+  "height": 443,
+  "parts": {
+    "weapon": {
+      "pivot": [
+        253,
+        123
+      ],
+      "offset": [
+        -21,
+        -72
+      ],
+      "parent": "aim",
+      "z": 6
+    },
+    "aim": {
+      "pivot": [
+        183,
+        112
+      ],
+      "offset": [
+        -53,
+        -31
+      ],
+      "parent": "core",
+      "z": 5
+    },
+    "head": {
+      "pivot": [
+        200,
+        91
+      ],
+      "offset": [
+        -48,
+        -91
+      ],
+      "parent": "core",
+      "z": 4
+    },
+    "coat": {
+      "pivot": [
+        193,
+        167
+      ],
+      "offset": [
+        -145,
+        -9
+      ],
+      "parent": "core",
+      "z": 0
+    },
+    "front_lower": {
+      "pivot": [
+        244,
+        301
+      ],
+      "offset": [
+        -24,
+        -16
+      ],
+      "parent": "front_upper",
+      "z": 3
+    },
+    "back_lower": {
+      "pivot": [
+        170,
+        299
+      ],
+      "offset": [
+        -26,
+        -16
+      ],
+      "parent": "back_upper",
+      "z": 1
+    },
+    "front_upper": {
+      "pivot": [
+        236,
+        209
+      ],
+      "offset": [
+        -24,
+        -20
+      ],
+      "parent": "core",
+      "z": 3
+    },
+    "back_upper": {
+      "pivot": [
+        194,
+        212
+      ],
+      "offset": [
+        -42,
+        -21
+      ],
+      "parent": "core",
+      "z": 1
+    },
+    "core": {
+      "pivot": [
+        205,
+        195
+      ],
+      "offset": [
+        -205,
+        -195
+      ],
+      "parent": "",
+      "z": 2
+    }
+  }
+}
