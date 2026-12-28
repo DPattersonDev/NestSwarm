@@ -76,6 +76,18 @@ var enemy_round_wins: int = 0
 
 var wins_needed: int = 3
 
+# Local profile eligibility begins only at the actual confirmed draft.
+var profile_match_id := ""
+
+func begin_profile_match() -> void:
+	if ai_challenge_active and ai_difficulty in ["easy", "medium", "hard", "extreme"]:
+		profile_match_id = Crypto.new().generate_random_bytes(16).hex_encode()
+
+func settle_profile_match() -> Dictionary:
+	if not ai_challenge_active or profile_match_id.is_empty() or wins_needed != 4 or not is_match_over():
+		return {}
+	return PlayerProfile.settle(profile_match_id, ai_difficulty, player_round_wins, enemy_round_wins)
+
 
 # =========================================================
 # BETWEEN-ROUND TIMER
@@ -256,16 +268,19 @@ func record_replacement(
 # =========================================================
 
 func configure_ai_challenge(difficulty: String, preview_pace: float = 1.0) -> void:
+	profile_match_id = ""
 	ai_challenge_active = true
 	ai_difficulty = difficulty.to_lower()
 	ai_combat_preview_pace = preview_pace if preview_pace in [1.0, 0.85, 0.75] else 1.0
 
 func configure_standard_match() -> void:
+	profile_match_id = ""
 	ai_challenge_active = false
 	ai_difficulty = ""
 	ai_combat_preview_pace = 1.0
 
 func reset_match() -> void:
+	profile_match_id = ""
 
 	last_enemy_formation.clear()
 	last_enemy_art.clear()

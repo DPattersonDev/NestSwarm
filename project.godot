@@ -21,6 +21,7 @@ GameState="*uid://bvnxhl2rovhyl"
 UpgradeDatabase="*uid://lkvqmm8cojbe"
 SynergyManager="*uid://rky8tafqi5xg"
 AIOpponent="*res://scripts/ai_opponent.gd"
+PlayerProfile="*res://scripts/player_profile.gd"
 
 [display]
 

@@ -1336,6 +1336,7 @@ func start_new_match() -> void:
 	# =====================================================
 
 	GameState.reset_match()
+	GameState.begin_profile_match()
 
 
 	# =====================================================

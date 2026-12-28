@@ -3,6 +3,7 @@ extends "res://scripts/main_menu.gd"
 
 func _ready() -> void:
 	var menu := _menu_shell("STORE")
+	_add_profile_summary(menu)
 	var panel := PanelContainer.new()
 	var style := _button_style(Color("#19131cee"), Color("#836347"))
 	style.content_margin_left = 30
@@ -13,9 +14,9 @@ func _ready() -> void:
 	menu.add_child(panel)
 
 	var message := Label.new()
-	message.text = "No items available yet."
+	message.text = "NECTAR SHOP\nNo items available yet.\n\nREAL-MONEY PURCHASES\nNot available in this local preview."
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	message.add_theme_font_size_override("font_size", 20)
+	message.add_theme_font_size_override("font_size", 16)
 	message.add_theme_color_override("font_color", Color("#f2dcb8"))
 	panel.add_child(message)
 
