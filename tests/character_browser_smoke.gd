@@ -66,20 +66,21 @@ func run() -> void:
     check(not description.visible, "Ability details collapse")
     found += 1
   check(found == 2, "Two expandable abilities per character")
- for clan in browser.Catalog.CLANS:
-  browser._all_clans()
-  browser.clan_buttons[clan].pressed.emit()
-  check(browser.filtered.size() == 5, "%s has five members" % clan)
-  for data in browser.filtered:
-   check(data.faction == clan, "Clan filter excludes other members")
- browser._all_clans()
- browser._toggle_clan("Vesper")
- browser._toggle_clan("Lepidra")
- check(browser.filtered.size() == 10, "Multiple clan filters combine")
- browser._toggle_clan("Vesper")
- check(browser.filtered.size() == 5 and browser.current_character().faction == "Lepidra", "Unchecking clan updates roster")
- browser._toggle_clan("Lepidra")
- check(browser.filtered.size() == 30, "Clearing final filter restores all")
+ for first in browser.Catalog.CLANS:
+  for second in browser.Catalog.CLANS:
+   browser.all_button.pressed.emit()
+   browser.clan_buttons[first].pressed.emit()
+   check(browser.filtered.size() == 5, "%s has five members" % first)
+   browser.clan_buttons[second].pressed.emit()
+   if first == second:
+    check(browser.selected_clans.is_empty() and browser.filtered.size() == 30, "Re-click restores all")
+   else:
+    check(browser.selected_clans == [second], "%s automatically replaces %s" % [second, first])
+    check(browser.filtered.size() == 5, "Switch excludes all previous members")
+    for data in browser.filtered:
+     check(data.faction == second, "Clan filter excludes other members")
+ browser.all_button.pressed.emit()
+ check(browser.selected_clans.is_empty() and browser.filtered.size() == 30, "All Clans restores all")
  browser._select_index(0)
  var gesture := InputEventScreenTouch.new()
  gesture.index = 0
