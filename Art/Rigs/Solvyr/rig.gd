@@ -3,6 +3,7 @@ extends Node2D
 ## Attack/release and locomotion are purely presentational.
 const TEX=preload("res://Art/Rigs/Solvyr/pose.png")
 var mesh: Polygon2D
+var material_shader: ShaderMaterial
 var rest := PackedVector2Array()
 var triangles: Array[PackedInt32Array] = []
 const CENTER := Vector2(220,220)
@@ -10,6 +11,9 @@ const SCALE := 70.0 / 420
 func _ready() -> void:
 	mesh=Polygon2D.new()
 	mesh.texture=TEX
+	material_shader=ShaderMaterial.new()
+	material_shader.shader=preload("res://Art/Rigs/Solvyr/deform.gdshader")
+	mesh.material=material_shader
 	var step:=10
 	var n:=46
 	for y in range(n):
@@ -47,21 +51,8 @@ func locomotion_pose(run_clock:float,speed:float,weight:float,idle_clock:float)-
 	_deform(idle_clock,0.,0.,run_clock*TAU*2.4,clampf(weight,0.,1.)*clampf(speed/80.,0.,1.2))
 
 func _deform(clock:float,wind:float,release:float,phase:float,walk:float)->void:
-	var out:=PackedVector2Array()
-	var breathe:=sin(clock*3.) 
-	for p in rest:
-		var d:=Vector2.ZERO
-		# Bow and near hand move together; string-hand anticipation draws back.
-		var bow:=influence(p,Vector2(305,145),Vector2(75,154))
-		d+=rot_part(p,Vector2(318,146),-.08*wind+.10*release,bow)
-		d+=Vector2(4.*release, -3.*wind)*bow
-		d+=Vector2(-12.*wind+10.*release,2.*wind)*influence(p,Vector2(178,123),Vector2(74,34))
-		# Wing follows body with its own delayed sweep, not a sprite yaw.
-		d+=rot_part(p,Vector2(178,155),.07*breathe-.10*wind+.14*release,influence(p,Vector2(98,106),Vector2(110,117)))
-		d+=Vector2(-4.*breathe,2.*breathe)*influence(p,Vector2(96,266),Vector2(103,107))
-		d+=Vector2(0.,-1.8*breathe-4.*walk*absf(sin(phase)))*influence(p,Vector2(212,180),Vector2(65,122))
-		# Separate legs with opposing bend, attack stance keeps toe vertices fixed.
-		d+=Vector2(11.*sin(phase)*walk,-9.*maxf(0.,sin(phase))*walk)*influence(p,Vector2(196,355),Vector2(31,75))
-		d+=Vector2(-11.*sin(phase)*walk,-9.*maxf(0.,-sin(phase))*walk)*influence(p,Vector2(224,385),Vector2(34,63))
-		out.append(p+d)
-	mesh.polygon=out
+	material_shader.set_shader_parameter("breathe",sin(clock*3.0))
+	material_shader.set_shader_parameter("wind",wind)
+	material_shader.set_shader_parameter("release",release)
+	material_shader.set_shader_parameter("phase",phase)
+	material_shader.set_shader_parameter("walk",walk)
