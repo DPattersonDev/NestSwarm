@@ -1,0 +1,152 @@
+{
+  "origin": [
+    224,
+    421
+  ],
+  "height": 373,
+  "parts": {
+    "spear": {
+      "pivot": [
+        184,
+        235
+      ],
+      "offset": [
+        -153,
+        -102
+      ],
+      "parent": "forearm"
+    },
+    "shield": {
+      "pivot": [
+        270,
+        181
+      ],
+      "offset": [
+        -21,
+        -65
+      ],
+      "parent": "body"
+    },
+    "forearm": {
+      "pivot": [
+        154,
+        207
+      ],
+      "offset": [
+        -18,
+        -23
+      ],
+      "parent": "upper_arm"
+    },
+    "upper_arm": {
+      "pivot": [
+        168,
+        151
+      ],
+      "offset": [
+        -35,
+        -24
+      ],
+      "parent": "body"
+    },
+    "head": {
+      "pivot": [
+        230,
+        139
+      ],
+      "offset": [
+        -50,
+        -98
+      ],
+      "parent": "body"
+    },
+    "near_lower": {
+      "pivot": [
+        267,
+        340
+      ],
+      "offset": [
+        -21,
+        -17
+      ],
+      "parent": "near_upper"
+    },
+    "near_upper": {
+      "pivot": [
+        235,
+        253
+      ],
+      "offset": [
+        -19,
+        -26
+      ],
+      "parent": "body"
+    },
+    "far_lower": {
+      "pivot": [
+        151,
+        344
+      ],
+      "offset": [
+        -46,
+        -18
+      ],
+      "parent": "far_upper"
+    },
+    "far_upper": {
+      "pivot": [
+        193,
+        250
+      ],
+      "offset": [
+        -65,
+        -10
+      ],
+      "parent": "body"
+    },
+    "coat": {
+      "pivot": [
+        209,
+        237
+      ],
+      "offset": [
+        -39,
+        -8
+      ],
+      "parent": "body"
+    },
+    "wing_upper": {
+      "pivot": [
+        168,
+        154
+      ],
+      "offset": [
+        -163,
+        -18
+      ],
+      "parent": "body"
+    },
+    "wing_lower": {
+      "pivot": [
+        172,
+        190
+      ],
+      "offset": [
+        -120,
+        17
+      ],
+      "parent": "body"
+    },
+    "body": {
+      "pivot": [
+        217,
+        230
+      ],
+      "offset": [
+        -217,
+        -213
+      ],
+      "parent": "root"
+    }
+  }
+}

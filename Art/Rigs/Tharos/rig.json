@@ -1,0 +1,141 @@
+{
+  "origin": [
+    252,
+    418
+  ],
+  "height": 402,
+  "parts": {
+    "near_hook": {
+      "pivot": [
+        168,
+        250
+      ],
+      "offset": [
+        -85,
+        -23
+      ],
+      "parent": "near_arm"
+    },
+    "far_hook": {
+      "pivot": [
+        300,
+        236
+      ],
+      "offset": [
+        -14,
+        -26
+      ],
+      "parent": "far_arm"
+    },
+    "near_arm": {
+      "pivot": [
+        189,
+        145
+      ],
+      "offset": [
+        -44,
+        -23
+      ],
+      "parent": "body"
+    },
+    "far_arm": {
+      "pivot": [
+        269,
+        154
+      ],
+      "offset": [
+        -7,
+        -18
+      ],
+      "parent": "body"
+    },
+    "head": {
+      "pivot": [
+        252,
+        118
+      ],
+      "offset": [
+        -54,
+        -100
+      ],
+      "parent": "body"
+    },
+    "near_lower": {
+      "pivot": [
+        246,
+        329
+      ],
+      "offset": [
+        -31,
+        -23
+      ],
+      "parent": "near_upper"
+    },
+    "near_upper": {
+      "pivot": [
+        242,
+        235
+      ],
+      "offset": [
+        -32,
+        -29
+      ],
+      "parent": "body"
+    },
+    "far_lower": {
+      "pivot": [
+        203,
+        327
+      ],
+      "offset": [
+        -29,
+        -19
+      ],
+      "parent": "far_upper"
+    },
+    "far_upper": {
+      "pivot": [
+        222,
+        227
+      ],
+      "offset": [
+        -53,
+        -19
+      ],
+      "parent": "body"
+    },
+    "wing_upper": {
+      "pivot": [
+        174,
+        136
+      ],
+      "offset": [
+        -94,
+        -67
+      ],
+      "parent": "body"
+    },
+    "wing_lower": {
+      "pivot": [
+        174,
+        162
+      ],
+      "offset": [
+        -107,
+        -8
+      ],
+      "parent": "body"
+    },
+    "body": {
+      "pivot": [
+        245,
+        215
+      ],
+      "offset": [
+        -178,
+        -191
+      ],
+      "parent": "root"
+    }
+  }
+}
