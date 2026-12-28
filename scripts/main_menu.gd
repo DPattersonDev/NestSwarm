@@ -11,6 +11,7 @@ const ROTATION_SAVE := "user://menu_background.cfg"
 const BUTTON_SIZE := Vector2(236, 46)
 
 static var session_background := ""
+var _account_button: Button
 
 
 func _ready() -> void:
@@ -22,6 +23,9 @@ func _ready() -> void:
 	buttons.add_child(_menu_button("PLAY", _on_play_button_pressed, true))
 	buttons.add_child(_menu_button("CHARACTERS", _on_character_button_pressed))
 	buttons.add_child(_menu_button("STORE", _on_store_button_pressed))
+	_account_button = _menu_button("PLAYER ACCOUNT" if not AccountService.signed_in() else "PLAYER ACCOUNT • SIGNED IN", _on_account_button_pressed)
+	buttons.add_child(_account_button)
+	AccountService.account_changed.connect(_sync_account_button)
 	buttons.add_child(_menu_button("SETTINGS", _on_settings_button_pressed))
 
 
@@ -219,3 +223,10 @@ func _add_profile_summary(menu: VBoxContainer) -> void:
 	xp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	xp.add_theme_font_size_override("font_size", 13)
 	column.add_child(xp)
+
+func _on_account_button_pressed() -> void:
+	get_tree().change_scene_to_file("res://Scene/AccountMenu.tscn")
+
+func _sync_account_button() -> void:
+	if is_instance_valid(_account_button):
+		_account_button.text = "PLAYER ACCOUNT • SIGNED IN" if AccountService.signed_in() else "PLAYER ACCOUNT"
