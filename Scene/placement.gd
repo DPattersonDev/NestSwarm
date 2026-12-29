@@ -101,6 +101,9 @@ var placement_overview: Array[CanvasItem] = []
 var mobile_placement := false
 var mobile_layout_width := 0.0
 var mobile_inspected_character: CharacterData
+# The Web shell blocks input with the rotate prompt using this exact query.
+# Keep the manual pause flag independent: closing the prompt cannot unpause it.
+var _web_portrait_gate: Variant = null
 
 
 # =========================================================
@@ -131,6 +134,11 @@ func _ready() -> void:
 	round_starting = false
 
 
+	if OS.has_feature("web"):
+		var browser_window = JavaScriptBridge.get_interface("window")
+		if browser_window != null:
+			_web_portrait_gate = browser_window.matchMedia("(orientation: portrait) and (max-width: 850px)")
+
 	mobile_placement = (OS.has_feature("web") or (OS.is_debug_build() and "--mobile-placement-test" in OS.get_cmdline_user_args())) and DisplayServer.window_get_size().y < 600
 	if mobile_placement:
 		create_mobile_placement_ui()
@@ -158,6 +166,11 @@ func _process(
 
 
 	if not placement_timer_active or get_viewport().gui_is_dragging():
+		return
+
+	# Only the Web placement countdown is blocked; native UI and combat
+	# behavior are unchanged. MediaQueryList.matches is live on rotation.
+	if _web_portrait_gate != null and _web_portrait_gate.matches:
 		return
 
 

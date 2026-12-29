@@ -12,3 +12,22 @@ godot --rendering-method gl_compatibility --resolution 844x340 --fixed-fps 60 --
 godot --headless --fixed-fps 60 --script res://tests/board_combat_smoke.gd
 ```
 The native debug test simulates real mouse and screen touch events. Physical iPhone Safari performance/touch/safe areas still require device testing.
+
+## Portrait countdown follow-up (review only)
+The full mobile Web shell uses a CSS portrait prompt which blocks controls after
+engine startup. Placement now reads the same live browser `MediaQueryList`
+query and skips decrement while it matches, independently of the existing manual
+pause and dragging flags. Native placement, combat, and formation are unchanged.
+
+Deterministic Godot 4.8 test:
+```
+godot --headless --fixed-fps 60 --script res://tests/web_placement_orientation_smoke.gd -- --mobile-placement-test
+```
+The baseline source fails the portrait freeze and near-expiry cases (2 failures,
+including starting combat from timeout). The candidate passes all assertions,
+including retained formation/selection, resumed time, manual pause, and native
+countdown without the gate. The board/combat smoke also passes. This test uses a
+stub MediaQueryList, not actual browser events; browser bridge, landscape touch
+hitboxes after rotation, physical Safari, and packaging still need verification.
+The already-delivered full mobile ZIP is unchanged. Do not replace it before
+browser validation of this candidate.
