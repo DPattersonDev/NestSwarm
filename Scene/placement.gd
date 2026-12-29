@@ -318,7 +318,7 @@ func create_mobile_placement_ui() -> void:
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(backdrop)
 	_ui_label("ROUND %d • PLACE YOUR TEAM" % GameState.current_round, Vector2(20, 13), 31)
-	_mobile_label("FRONT  ▲", Vector2(board_position.x, 54), Vector2(board_size, 44), 27)
+	_mobile_label("FRONT", Vector2(board_position.x, 54), Vector2(board_size, 44), 27)
 	_mobile_label("BACK", Vector2(board_position.x, 704), Vector2(board_size, 44), 27)
 
 	for cell in layout.all_cells():
