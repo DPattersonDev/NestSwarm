@@ -61,12 +61,28 @@ var skip_button: Button
 var status_label: Label
 var avatar_nodes: Array = []
 
+# Phone-only controls supplement (not replace) the approved reference.
+var phone_round: bool = false
+var phone_footer: HBoxContainer
+var phone_back: Button
+var phone_inspect: Button
+var phone_offer: Button
+var phone_skip: Button
+var phone_confirm: Button
+var phone_timer: Label
+var phone_inspector: ColorRect
+var phone_close: Button
+var phone_inspector_timer: Label
+
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	create_full_roster()
+	phone_round = (OS.has_feature("web") or (OS.is_debug_build() and "--mobile-round-test" in OS.get_cmdline_user_args())) and DisplayServer.window_get_size().y < 600
 	create_ui()
+	if phone_round:
+		_create_phone_controls()
 	show_sacrifice_choices()
 	queue_redraw()
 
@@ -196,6 +212,170 @@ func create_ui() -> void:
 	update_timer_display()
 
 
+func _phone_button(caption: String) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size.y = 100
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 31)
+	button.add_theme_color_override("font_color", Color("#ffe0a2"))
+	button.add_theme_color_override("font_disabled_color", Color("#8d7866"))
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#2d2017") if state != "disabled" else Color("#1f1918")
+		if state in ["hover", "pressed", "focus"]:
+			style.bg_color = Color("#49301b")
+		style.border_color = Color("#d5a64f") if state != "disabled" else Color("#64513d")
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(9)
+		button.add_theme_stylebox_override(state, style)
+	return button
+
+
+func _create_phone_controls() -> void:
+	# Original Vesper altar, avatars, panel and image remain untouched.
+	# Overlay only the baked footer controls on small web screens; add a
+	# deliberate Offer action for touch users who prefer not to drag.
+	var footer_bg := ColorRect.new()
+	footer_bg.color = Color("#191618")
+	footer_bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(footer_bg)
+	footer_bg.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	footer_bg.offset_top = -112
+	phone_footer = HBoxContainer.new()
+	phone_footer.name = "PhoneReplacementControls"
+	phone_footer.add_theme_constant_override("separation", 8)
+	add_child(phone_footer)
+	phone_footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	phone_footer.offset_left = 12
+	phone_footer.offset_right = -12
+	phone_footer.offset_top = -106
+	phone_footer.offset_bottom = -6
+	phone_back = _phone_button("Back")
+	phone_inspect = _phone_button("Inspect")
+	phone_offer = _phone_button("Offer")
+	phone_skip = _phone_button("Skip")
+	phone_confirm = _phone_button("Confirm")
+	for button in [phone_back, phone_inspect, phone_offer, phone_skip, phone_confirm]:
+		phone_footer.add_child(button)
+	phone_back.pressed.connect(_on_back_pressed)
+	phone_inspect.pressed.connect(_open_phone_inspector)
+	phone_offer.pressed.connect(_phone_offer_selected)
+	phone_skip.pressed.connect(_on_skip_pressed)
+	phone_confirm.pressed.connect(_on_confirm_pressed)
+	phone_timer = Label.new()
+	phone_timer.add_theme_font_size_override("font_size", 32)
+	phone_timer.add_theme_color_override("font_color", Color("#ffe0a2"))
+	phone_timer.add_theme_color_override("font_shadow_color", Color.BLACK)
+	phone_timer.add_theme_constant_override("shadow_offset_x", 2)
+	phone_timer.add_theme_constant_override("shadow_offset_y", 2)
+	phone_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	phone_timer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(phone_timer)
+	phone_timer.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	phone_timer.offset_left = -340
+	phone_timer.offset_right = -14
+	phone_timer.offset_top = 6
+	phone_timer.offset_bottom = 55
+
+	phone_inspector = ColorRect.new()
+	phone_inspector.name = "PhoneFullInspector"
+	phone_inspector.color = Color("#191618")
+	phone_inspector.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(phone_inspector)
+	phone_inspector.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	phone_close = _phone_button("Close details")
+	phone_inspector.add_child(phone_close)
+	phone_close.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	phone_close.offset_left = 12
+	phone_close.offset_right = -12
+	phone_close.offset_top = -106
+	phone_close.offset_bottom = -6
+	phone_close.pressed.connect(_close_phone_inspector)
+	phone_inspector_timer = Label.new()
+	phone_inspector_timer.add_theme_font_size_override("font_size", 30)
+	phone_inspector_timer.add_theme_color_override("font_color", Color("#ffe0a2"))
+	phone_inspector_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	phone_inspector.add_child(phone_inspector_timer)
+	phone_inspector_timer.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	phone_inspector_timer.offset_left = 12
+	phone_inspector_timer.offset_right = -12
+	phone_inspector_timer.offset_bottom = 49
+	phone_inspector.hide()
+	resized.connect(_fit_phone_inspector)
+
+
+func _phone_offer_selected() -> void:
+	if not replacement_stage and not sacrifice_confirmed:
+		_on_altar_character_dropped(selected_sacrifice_index)
+
+
+func _open_phone_inspector() -> void:
+	if phone_inspector.visible:
+		return
+	detail_panel.reparent(phone_inspector, false)
+	detail_panel.scale = Vector2.ONE
+	_phone_inspection_fonts(detail_content, true)
+	phone_inspector.show()
+	_fit_phone_inspector()
+	detail_panel.get_child(0).scroll_vertical = 0
+
+
+func _fit_phone_inspector() -> void:
+	if phone_inspector == null or not phone_inspector.visible:
+		return
+	detail_panel.position = Vector2(14, 58)
+	detail_panel.size = Vector2(size.x - 28.0, size.y - 174.0)
+
+
+func _close_phone_inspector() -> void:
+	if phone_inspector == null or not phone_inspector.visible:
+		return
+	_phone_inspection_fonts(detail_content, false)
+	detail_panel.reparent(design_canvas, false)
+	detail_panel.position = Vector2(1153, 132)
+	detail_panel.size = Vector2(354, 592)
+	detail_panel.scale = Vector2.ONE
+	phone_inspector.hide()
+
+
+func _phone_inspection_fonts(node: Node, enlarge: bool) -> void:
+	# Use actual font sizes rather than magnifying a rasterized tiny panel.
+	if node is Label:
+		if enlarge:
+			node.set_meta("phone_original_font", node.get_theme_font_size("font_size"))
+			node.add_theme_font_size_override("font_size", maxi(29, roundi(node.get_theme_font_size("font_size") * 2.1)))
+		elif node.has_meta("phone_original_font"):
+			node.add_theme_font_size_override("font_size", int(node.get_meta("phone_original_font")))
+			node.remove_meta("phone_original_font")
+	elif node is TextureRect:
+		if enlarge:
+			node.set_meta("phone_original_size", node.custom_minimum_size)
+			node.custom_minimum_size = Vector2(260, 280)
+		elif node.has_meta("phone_original_size"):
+			node.custom_minimum_size = node.get_meta("phone_original_size")
+			node.remove_meta("phone_original_size")
+	for child in node.get_children():
+		_phone_inspection_fonts(child, enlarge)
+
+
+func _sync_phone_controls() -> void:
+	if phone_footer == null:
+		return
+	phone_back.disabled = back_button.disabled
+	phone_skip.disabled = skip_button.disabled
+	phone_confirm.disabled = confirm_button.disabled
+	phone_confirm.text = "Recruit" if replacement_stage else "Confirm sacrifice"
+	phone_offer.visible = not replacement_stage
+	phone_offer.disabled = pending_sacrifice_index != -1 or selected_sacrifice_index < 0
+	phone_inspect.disabled = avatar_nodes.is_empty()
+	var chosen := selected_replacement_index if replacement_stage else selected_sacrifice_index
+	if chosen >= 0 and chosen < avatar_nodes.size():
+		phone_inspect.text = "Inspect %s" % avatar_nodes[chosen].character_data.character_name
+	else:
+		phone_inspect.text = "Inspect"
+
+
 func _fit_reference() -> void:
 	if design_canvas == null:
 		return
@@ -244,6 +424,7 @@ func _reference_button(rect: Rect2, caption: String) -> Button:
 
 
 func _on_back_pressed() -> void:
+	_close_phone_inspector()
 	if sacrifice_confirmed:
 		return
 	# No previous interactive scene exists after a completed battle.
@@ -272,6 +453,7 @@ func populate_avatar_grid(characters: Array, can_drag: bool) -> void:
 
 
 func show_sacrifice_choices() -> void:
+	_close_phone_inspector()
 	replacement_stage = false
 	instruction_label.hide()
 	instruction_bg.hide()
@@ -297,6 +479,7 @@ func show_sacrifice_choices() -> void:
 
 
 func show_replacement_choices() -> void:
+	_close_phone_inspector()
 	replacement_stage = true
 	populate_avatar_grid(replacement_choices, false)
 	instruction_label.text = "The offering is complete. Inspect the candidates and choose a new member for your colony."
@@ -328,6 +511,7 @@ func _on_avatar_selected(index: int) -> void:
 			avatar_nodes[i].set_selected(i == index)
 		confirm_button.disabled = false
 		show_character_details(replacement_choices[index], false)
+		_sync_phone_controls()
 		return
 
 	if index < 0 or index >= GameState.selected_team.size():
@@ -346,6 +530,7 @@ func _on_avatar_selected(index: int) -> void:
 	for i in range(avatar_nodes.size()):
 		avatar_nodes[i].set_selected(i == index)
 	show_character_details(GameState.selected_team[index], true)
+	_sync_phone_controls()
 
 
 func _on_altar_character_dropped(index: int) -> void:
@@ -366,6 +551,7 @@ func _on_altar_character_dropped(index: int) -> void:
 		avatar_nodes[i].portrait.visible = i != index
 	offered_portrait.texture = GameState.selected_team[index].battle_texture
 	offered_portrait.show()
+	_sync_phone_controls()
 
 
 func show_empty_details() -> void:
@@ -495,6 +681,7 @@ func get_character_stat_bonuses(character_name: String, include_owned: bool) -> 
 
 
 func _on_confirm_pressed() -> void:
+	_close_phone_inspector()
 	if replacement_stage:
 		if selected_replacement_index < 0 or selected_replacement_index >= replacement_choices.size():
 			return
@@ -568,3 +755,6 @@ func update_timer_display() -> void:
 		return
 	var seconds_left := int(ceil(GameState.between_round_time_left))
 	timer_label.text = "Round %d\nTime Remaining: %ds" % [GameState.get_next_round_number(), seconds_left]
+	if phone_timer != null:
+		phone_timer.text = "R%d  •  %ds" % [GameState.get_next_round_number(), seconds_left]
+		phone_inspector_timer.text = "CHARACTER DETAILS   •   " + phone_timer.text
