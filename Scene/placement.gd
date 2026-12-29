@@ -400,7 +400,7 @@ func create_mobile_placement_ui() -> void:
 	trait_bar_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	trait_bar_label.size = Vector2(right_width - 198, 90)
 	placement_overview.append(trait_bar_label)
-	var hint := _mobile_label("Tap any occupied hex to select again. Enemy positions remain hidden.", Vector2(right_x + 198, 565), Vector2(right_width - 198, 84), 25)
+	var hint := _mobile_label("Tap an occupied hex to move.\nEnemy positions stay hidden.", Vector2(right_x + 198, 565), Vector2(right_width - 198, 84), 25)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.size = Vector2(right_width - 198, 84)
 	placement_overview.append(hint)
