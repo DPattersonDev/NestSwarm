@@ -22,6 +22,12 @@ const MAVROS_RELEASE_FRAME := 9
 # Cache the visible figure height instead of using the whole sprite-cell height.
 # Generated animation atlases may have generous transparent margins.
 static var visible_height_cache: Dictionary = {}
+var articulated_rig: Node2D
+var rig_clock := 0.0
+var rig_run_clock := 0.0
+var rig_weight := 0.0
+var rig_released := false
+var rig_release_pending := false
 var frame_sprite: Sprite2D
 var mavros_attack_sprite: Sprite2D
 var mavros_release_confirmed: bool = false
@@ -74,6 +80,7 @@ func setup() -> void:
 			pivot.add_child(frame_sprite)
 		if character.character_data.character_name == "Mavros":
 			_setup_mavros_attack()
+		_setup_articulated_rig()
 		player.animation_finished.connect(_on_animation_finished)
 		play_pose(&"idle")
 
@@ -95,10 +102,62 @@ func _setup_mavros_attack() -> void:
 	mavros_attack_sprite.visible = false
 	pivot.add_child(mavros_attack_sprite)
 
+# A character-specific visual driver, independent of gameplay. Only complete
+# rigs with this API replace the portrait/atlas. Hit/death keep existing clips.
+func _setup_articulated_rig() -> void:
+	var path := "res://Art/Rigs/%s/rig.gd" % character.character_data.character_name
+	if not ResourceLoader.exists(path):
+		return
+	var script: Script = load(path)
+	if script == null or not script.can_instantiate():
+		return
+	var candidate: Node2D = script.new()
+	if not candidate.has_method("pose") or not candidate.has_method("locomotion_pose"):
+		candidate.free()
+		return
+	candidate.name = "ArticulatedRig"
+	pivot.add_child(candidate)
+	if candidate.has_method("configure_for_battle"):
+		candidate.configure_for_battle()
+	articulated_rig = candidate
+
+func _uses_articulated_rig() -> bool:
+	return is_instance_valid(articulated_rig) and current_pose in [&"idle", &"walk", &"attack"]
+
+func _update_articulated_rig(delta: float) -> void:
+	if not is_instance_valid(articulated_rig):
+		return
+	articulated_rig.visible = _uses_articulated_rig()
+	if not articulated_rig.visible:
+		return
+	if is_instance_valid(frame_sprite):
+		frame_sprite.visible = false
+	if is_instance_valid(mavros_attack_sprite):
+		mavros_attack_sprite.visible = false
+	sprite.visible = false
+	if current_pose == &"attack":
+		var elapsed := minf(pose_time,0.069) if not rig_released else pose_time
+		if rig_release_pending:
+			elapsed = 0.07
+			rig_release_pending = false
+		articulated_rig.pose(elapsed,rig_clock,true)
+		rig_weight = 0.0
+	else:
+		var walking: bool = current_pose == &"walk" and character.velocity.length_squared() > 1.0
+		rig_weight = move_toward(rig_weight,1.0 if walking else 0.0,delta*9.0)
+		if walking or rig_weight > 0.0:
+			rig_run_clock += delta
+			articulated_rig.locomotion_pose(rig_run_clock,character.velocity.length(),rig_weight,rig_clock)
+		else:
+			articulated_rig.pose(0.0,rig_clock,false)
+
 # Called by the actual existing attack release, not a second timer.
 # Hold the authored release pose for at least the first rendered update, even
 # if a slow frame skips some in-betweens. Never add damage or extend recovery.
 func confirm_attack_release() -> void:
+	if _uses_articulated_rig() and action == &"attack" and character.is_alive:
+		rig_released = true
+		rig_release_pending = true
 	if not is_instance_valid(mavros_attack_sprite) or action != &"attack" or not character.is_alive:
 		return
 	mavros_release_confirmed = true
@@ -136,7 +195,9 @@ func _find_animation_atlas() -> String:
 # Read actual movement without changing targeting, damage, or attack timers.
 func _process(_delta: float) -> void:
 	pose_time += _delta
+	rig_clock += _delta
 	_update_frame_pose()
+	_update_articulated_rig(_delta)
 	_update_body_motion(_delta)
 
 	if not enabled or not character.is_alive or action != &"":
@@ -167,6 +228,11 @@ func _update_body_motion(delta: float) -> void:
 		active_brace = 0.0
 		return
 	active_brace = maxf(0.0, active_brace - delta)
+	if _uses_articulated_rig():
+		pivot.position = Vector2.ZERO
+		pivot.rotation = 0.0
+		player.speed_scale = 1.0
+		return
 	if action != &"":
 		motion_weight = 0.0
 		pivot.position = Vector2.ZERO
@@ -265,6 +331,8 @@ func play_pose(animation: StringName, restart: bool = false) -> void:
 		return
 	current_pose = animation
 	pose_time = 0.0
+	rig_released = false
+	rig_release_pending = false
 	mavros_release_confirmed = false
 	mavros_release_render_pending = false
 	if is_instance_valid(frame_sprite):
@@ -281,6 +349,7 @@ func play_pose(animation: StringName, restart: bool = false) -> void:
 	player.play(animation)
 	player.advance(0.0)
 	_update_frame_pose()
+	_update_articulated_rig(0.0)
 
 func attack() -> void:
 

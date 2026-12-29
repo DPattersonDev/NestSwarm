@@ -76,6 +76,19 @@ var enemy_round_wins: int = 0
 
 var wins_needed: int = 3
 
+# Local profile eligibility begins only at the actual confirmed draft.
+var profile_match_id := ""
+var review_contract_active := false
+
+func begin_profile_match() -> void:
+	if ai_challenge_active and ai_difficulty in ["easy", "medium", "hard", "extreme"]:
+		profile_match_id = Crypto.new().generate_random_bytes(16).hex_encode()
+
+func settle_profile_match() -> Dictionary:
+	if not ai_challenge_active or profile_match_id.is_empty() or wins_needed != 4 or not is_match_over():
+		return {}
+	return PlayerProfile.settle(profile_match_id, ai_difficulty, player_round_wins, enemy_round_wins)
+
 
 # =========================================================
 # BETWEEN-ROUND TIMER
@@ -256,16 +269,21 @@ func record_replacement(
 # =========================================================
 
 func configure_ai_challenge(difficulty: String, preview_pace: float = 1.0) -> void:
+	review_contract_active = false
+	profile_match_id = ""
 	ai_challenge_active = true
 	ai_difficulty = difficulty.to_lower()
 	ai_combat_preview_pace = preview_pace if preview_pace in [1.0, 0.85, 0.75] else 1.0
 
 func configure_standard_match() -> void:
+	review_contract_active = false
+	profile_match_id = ""
 	ai_challenge_active = false
 	ai_difficulty = ""
 	ai_combat_preview_pace = 1.0
 
 func reset_match() -> void:
+	profile_match_id = ""
 
 	last_enemy_formation.clear()
 	last_enemy_art.clear()
@@ -362,3 +380,18 @@ func get_match_winner() -> int:
 
 
 	return 0
+
+## Review-only single-round fixed faction puzzle. No XP, Nectar or rank reward.
+func start_review_contract() -> bool:
+	if not PlayerProfile.owns_review_contract():
+		return false
+	configure_standard_match()
+	reset_match()
+	review_contract_active = true
+	wins_needed = 1
+	for path in ["Veyra", "Melora", "Tharos", "Aurex"]:
+		selected_team.append(load("res://Data/%s.tres" % path))
+	for path in ["Brontis", "Aurelia", "Kharvos", "Ignivar"]:
+		enemy_team.append(load("res://Data/%s.tres" % path))
+	enemy_placements = {"Brontis": Vector2i(1, 3), "Kharvos": Vector2i(2, 3), "Aurelia": Vector2i(1, 1), "Ignivar": Vector2i(2, 0)}
+	return true

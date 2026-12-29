@@ -968,6 +968,19 @@ func end_match() -> void:
 
 func _show_match_results() -> void:
 	results_panel.show()
+	var profile_reward: Dictionary = GameState.settle_profile_match()
+	if not profile_reward.is_empty():
+		var reward_label := Label.new()
+		reward_label.text = "LOCAL PROFILE • +%d XP  ·  +%d Nectar" % [profile_reward.xp, profile_reward.nectar]
+		reward_label.add_theme_color_override("font_color", Color("#ffe4ae"))
+		reward_label.add_theme_font_size_override("font_size", 16)
+		reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		results_panel.add_child(reward_label)
+	elif GameState.ai_challenge_active and not GameState.profile_match_id.is_empty():
+		var reward_note := Label.new()
+		reward_note.text = "Local profile reward could not be saved."
+		reward_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		results_panel.add_child(reward_note)
 	var totals: Dictionary = BattleStats.summary()
 	var summary := Label.new()
 	summary.text = "MATCH TOTALS\n\nPlayer\n%d HP damage · %d HP restored\n\nOpponent\n%d HP damage · %d HP restored" % [
@@ -989,7 +1002,12 @@ func _show_match_results() -> void:
 	var rematch := Button.new()
 	rematch.text = "PLAY AGAIN"
 	rematch.custom_minimum_size.y = 42
-	rematch.pressed.connect(func(): get_tree().change_scene_to_file("res://Scene/CharacterSelect.tscn"))
+	rematch.pressed.connect(func():
+		if GameState.review_contract_active and GameState.start_review_contract():
+			get_tree().change_scene_to_file("res://Scene/Placement.tscn")
+		else:
+			get_tree().change_scene_to_file("res://Scene/CharacterSelect.tscn")
+	)
 	results_panel.add_child(rematch)
 	var menu := Button.new()
 	menu.text = "MAIN MENU"

@@ -21,6 +21,8 @@ GameState="*uid://bvnxhl2rovhyl"
 UpgradeDatabase="*uid://lkvqmm8cojbe"
 SynergyManager="*uid://rky8tafqi5xg"
 AIOpponent="*res://scripts/ai_opponent.gd"
+PlayerProfile="*res://scripts/player_profile.gd"
+AccountService="*res://scripts/account_service.gd"
 
 [display]
 
@@ -41,3 +43,15 @@ Characters=""
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="mobile"
 renderer/rendering_method.private_pvp="gl_compatibility"
+renderer/rendering_method.web="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+
+[input_devices]
+pointing/emulate_mouse_from_touch=true
+
+[nestswarm]
+
+account_url="https://fbgubainejlryblumitn.supabase.co"
+account_publishable_key="sb_publishable_kJJUdJrp2HcSvTA7QO4IBA_0Z0as3vK"
+account_requests_enabled=false
+account_recovery_enabled=false

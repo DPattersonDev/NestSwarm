@@ -11,16 +11,21 @@ const ROTATION_SAVE := "user://menu_background.cfg"
 const BUTTON_SIZE := Vector2(236, 46)
 
 static var session_background := ""
+var _account_button: Button
 
 
 func _ready() -> void:
 	var menu := _menu_shell("NESTSWARM")
+	_add_profile_summary(menu)
 	var buttons := VBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 9)
 	menu.add_child(buttons)
 	buttons.add_child(_menu_button("PLAY", _on_play_button_pressed, true))
 	buttons.add_child(_menu_button("CHARACTERS", _on_character_button_pressed))
 	buttons.add_child(_menu_button("STORE", _on_store_button_pressed))
+	_account_button = _menu_button("PLAYER ACCOUNT" if not AccountService.signed_in() else "PLAYER ACCOUNT • SIGNED IN", _on_account_button_pressed)
+	buttons.add_child(_account_button)
+	AccountService.account_changed.connect(_sync_account_button)
 	buttons.add_child(_menu_button("SETTINGS", _on_settings_button_pressed))
 
 
@@ -177,3 +182,51 @@ func _on_character_button_pressed() -> void:
 
 func _on_settings_button_pressed() -> void:
 	print("Settings pressed")
+
+# Compact shared read-only profile and earned currency summary.
+func _add_profile_summary(menu: VBoxContainer) -> void:
+	var progress: Dictionary = PlayerProfile.progress()
+	var panel := PanelContainer.new()
+	panel.name = "LocalProfile"
+	var style := _button_style(Color("#19131cee"), Color("#836347"))
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", style)
+	menu.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 5)
+	panel.add_child(column)
+	var label := Label.new()
+	label.name = "ProfileSummary"
+	label.text = "LOCAL GUEST   •   LEVEL %d   •   %d LOCAL NECTAR" % [progress.level, progress.nectar] if progress.available else "LOCAL GUEST PROFILE UNAVAILABLE"
+	label.add_theme_color_override("font_color", Color("#ffe4ae"))
+	label.add_theme_font_size_override("font_size", 16)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(label)
+	if not progress.available:
+		return
+	var bar := ProgressBar.new()
+	bar.name = "ProfileXP"
+	bar.custom_minimum_size = Vector2(260, 9)
+	bar.max_value = max(1, progress.next_xp)
+	bar.value = progress.xp if progress.next_xp > 0 else 1.0
+	bar.show_percentage = false
+	var track := _button_style(Color("#302735"), Color("#836347"))
+	var fill := _button_style(Color("#d6a66c"), Color("#f2c689"))
+	bar.add_theme_stylebox_override("background", track)
+	bar.add_theme_stylebox_override("fill", fill)
+	column.add_child(bar)
+	var xp := Label.new()
+	xp.text = "%d / %d XP to next level" % [progress.xp, progress.next_xp] if progress.next_xp > 0 else "MAX LEVEL • %d lifetime XP" % progress.lifetime_xp
+	xp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	xp.add_theme_font_size_override("font_size", 13)
+	column.add_child(xp)
+
+func _on_account_button_pressed() -> void:
+	get_tree().change_scene_to_file("res://Scene/AccountMenu.tscn")
+
+func _sync_account_button() -> void:
+	if is_instance_valid(_account_button):
+		_account_button.text = "PLAYER ACCOUNT • SIGNED IN" if AccountService.signed_in() else "PLAYER ACCOUNT"
