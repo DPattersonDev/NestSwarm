@@ -23,7 +23,7 @@
       ],
       "offset": [
         -17,
-        -61
+        -62
       ],
       "parent": "body"
     },
@@ -46,6 +46,17 @@
       "offset": [
         -16,
         -16
+      ],
+      "parent": "upper_arm"
+    },
+    "elbow_cap": {
+      "pivot": [
+        151,
+        192
+      ],
+      "offset": [
+        -11,
+        -11
       ],
       "parent": "upper_arm"
     },
@@ -78,7 +89,7 @@
       ],
       "offset": [
         -16,
-        -17
+        -34
       ],
       "parent": "near_upper"
     },
@@ -99,7 +110,7 @@
         344
       ],
       "offset": [
-        -42,
+        -46,
         -17
       ],
       "parent": "far_upper"
@@ -121,7 +132,7 @@
         237
       ],
       "offset": [
-        -35,
+        -39,
         -8
       ],
       "parent": "body"

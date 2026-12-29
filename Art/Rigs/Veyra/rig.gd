@@ -25,7 +25,7 @@ const DATA = {
       ],
       "offset": [
         -17,
-        -61
+        -62
       ],
       "parent": "body"
     },
@@ -48,6 +48,17 @@ const DATA = {
       "offset": [
         -16,
         -16
+      ],
+      "parent": "upper_arm"
+    },
+    "elbow_cap": {
+      "pivot": [
+        151,
+        192
+      ],
+      "offset": [
+        -11,
+        -11
       ],
       "parent": "upper_arm"
     },
@@ -80,7 +91,7 @@ const DATA = {
       ],
       "offset": [
         -16,
-        -17
+        -34
       ],
       "parent": "near_upper"
     },
@@ -101,7 +112,7 @@ const DATA = {
         344
       ],
       "offset": [
-        -42,
+        -46,
         -17
       ],
       "parent": "far_upper"
@@ -123,7 +134,7 @@ const DATA = {
         237
       ],
       "offset": [
-        -35,
+        -39,
         -8
       ],
       "parent": "body"
@@ -243,11 +254,12 @@ func pose(t: float,idle_clock: float,active: bool) -> void:
 	var hit:=smoothstep(0.,RELEASE,t)*(1.-smoothstep(0.10,LENGTH,t))
 	var follow:=sin(clampf((t-RELEASE)/(LENGTH-RELEASE),0.,1.)*PI)
 	if HERO=="Veyra":
-		body.position+=Vector2(12.*hit-3.*anticipation,11.*hit)
-		body.rotation=0.045*hit-0.04*anticipation
-		_angle("upper_arm",0.10*anticipation-0.23*hit)
-		_angle("forearm",0.15*anticipation-0.21*hit)
-		_angle("spear",-0.08*anticipation+0.43*hit)
+		body.position+=Vector2(22.*hit-7.*anticipation,15.*hit)
+		body.rotation=0.075*hit-0.07*anticipation
+		_angle("upper_arm",0.18*anticipation-0.55*hit)
+		_angle("forearm",0.30*anticipation-0.80*hit)
+		_angle("spear",-0.35*anticipation+1.62*hit)
+		_angle("elbow_cap",0.15*anticipation-0.40*hit)
 		_angle("shield",-0.09*hit)
 		_angle("coat",0.05*follow)
 	elif HERO=="Melora":
@@ -267,7 +279,7 @@ func pose(t: float,idle_clock: float,active: bool) -> void:
 	_angle("wing_upper",-0.03*anticipation+0.065*follow)
 	_angle("wing_lower",0.10*anticipation-0.07*follow)
 	_angle("head",-body.rotation*0.7)
-	_legs(Vector2(13.*hit,0),Vector2.ZERO)
+	_legs(Vector2(25.*smoothstep(0.,RELEASE,t)*(1.-smoothstep(0.12,LENGTH,t)),0),Vector2.ZERO)
 func _step(phase:float,stride:float)->Vector2:
 	var p:=fposmod(phase,1.0)
 	if p<0.5: return Vector2(lerpf(stride/2.,-stride/2.,p*2.),0.)
