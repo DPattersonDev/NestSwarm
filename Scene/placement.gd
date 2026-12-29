@@ -98,6 +98,9 @@ var ledger_info: Label
 var ledger_traits: Label
 var ledger_upgrades: Label
 var placement_overview: Array[CanvasItem] = []
+var mobile_placement := false
+var mobile_layout_width := 0.0
+var mobile_inspected_character: CharacterData
 
 
 # =========================================================
@@ -128,7 +131,12 @@ func _ready() -> void:
 	round_starting = false
 
 
-	create_placement_ui()
+	mobile_placement = (OS.has_feature("web") or (OS.is_debug_build() and "--mobile-placement-test" in OS.get_cmdline_user_args())) and DisplayServer.window_get_size().y < 600
+	if mobile_placement:
+		create_mobile_placement_ui()
+		get_viewport().size_changed.connect(_resize_mobile_placement)
+	else:
+		create_placement_ui()
 
 	load_saved_placement()
 
@@ -282,6 +290,182 @@ func create_placement_ui() -> void:
 		details.text = "Back to formation" if panel.visible else "Character details"
 	)
 	add_child(details)
+
+# The browser has a 760-unit logical height even on a short landscape phone.
+# Show only the player's actual calibrated arena half, enlarged rather than
+# reinterpreting the coordinates. The desktop/native UI is intentionally intact.
+func create_mobile_placement_ui() -> void:
+	var layout = preload("res://scripts/board_layout.gd")
+	var viewport_width: float = get_viewport_rect().size.x
+	mobile_layout_width = viewport_width
+	var left_width: float = clampf(viewport_width * 0.44, 630.0, 830.0)
+	var right_x: float = left_width + 23.0
+	var right_width: float = viewport_width - right_x - 24.0
+	var source_crop := Rect2(190, 755, 650, 615)
+	var board_size := minf(left_width - 20.0, 650.0)
+	var board_position := Vector2((left_width - board_size) / 2.0, 91)
+	var board_scale := board_size / source_crop.size.x
+	var arena: Texture2D = preload("res://Art/Arenas/Vesper/vesper_hex_arena.png")
+	var crop := AtlasTexture.new()
+	crop.atlas = arena
+	var image_ratio := Vector2(arena.get_size()) / Vector2(1024, 1536)
+	crop.region = Rect2(source_crop.position * image_ratio, source_crop.size * image_ratio)
+	var backdrop := TextureRect.new()
+	backdrop.texture = crop
+	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.position = board_position
+	backdrop.size = source_crop.size * board_scale
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(backdrop)
+	_ui_label("ROUND %d • PLACE YOUR TEAM" % GameState.current_round, Vector2(20, 13), 31)
+	_mobile_label("FRONT  ▲", Vector2(board_position.x, 54), Vector2(board_size, 44), 27)
+	_mobile_label("BACK", Vector2(board_position.x, 704), Vector2(board_size, 44), 27)
+
+	for cell in layout.all_cells():
+		var button = preload("res://scripts/hex_placement_tile.gd").new()
+		button.placement_ui = self
+		button.cell = cell
+		var polygon := PackedVector2Array()
+		for point in layout.polygon(layout.to_global(cell)):
+			var source_point: Vector2 = (point - layout.IMAGE_RECT.position) / layout.IMAGE_RECT.size * Vector2(1024, 1536)
+			polygon.append(board_position + (source_point - source_crop.position) * board_scale)
+		var rect := Rect2(polygon[0], Vector2.ZERO)
+		for point in polygon:
+			rect = rect.expand(point)
+		button.position = rect.position
+		button.size = rect.size
+		for point in polygon:
+			button.points.append(point - rect.position)
+		button.tooltip_text = "Row %d • Hex %d" % [cell.y + 1, cell.x + 1]
+		button.pressed.connect(_on_grid_button_pressed.bind(cell))
+		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		add_child(button)
+		grid_buttons[cell] = button
+		var art := TextureRect.new()
+		art.name = "CharacterArt"
+		art.position = Vector2(3, 0)
+		art.size = rect.size - Vector2(6, 22)
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(art)
+		var label := Label.new()
+		label.name = "Name"
+		label.position = Vector2(-8, rect.size.y - 31)
+		label.size = Vector2(rect.size.x + 16, 30)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 23)
+		label.add_theme_color_override("font_outline_color", Color.BLACK)
+		label.add_theme_constant_override("outline_size", 6)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(label)
+
+	placement_timer_label = _ui_label("", Vector2(right_x, 17), 31)
+	var pause := _mobile_button("Pause timer", Vector2(right_x + right_width - 265, 8), Vector2(265, 65))
+	pause.name = "MobilePause"
+	pause.pressed.connect(func():
+		placement_timer_active = not placement_timer_active
+		pause.text = "Resume timer" if not placement_timer_active else "Pause timer"
+	)
+	selected_label = _mobile_label("", Vector2(right_x, 76), Vector2(right_width, 54), 30)
+	selected_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	selected_label.size = Vector2(right_width, 54)
+	var card_width := (right_width - 14.0) / 2.0
+	for index in range(GameState.selected_team.size()):
+		var data: CharacterData = GameState.selected_team[index]
+		var button = preload("res://scripts/hex_placement_tile.gd").new()
+		button.placement_ui = self
+		button.character_data = data
+		button.position = Vector2(right_x + (index % 2) * (card_width + 14), 138 + (index / 2) * 123)
+		button.size = Vector2(card_width, 110)
+		button.icon = data.battle_texture
+		button.expand_icon = true
+		button.add_theme_constant_override("icon_max_width", 105)
+		button.add_theme_font_size_override("font_size", 29)
+		button.pressed.connect(_on_character_button_pressed.bind(data))
+		add_child(button)
+		character_buttons[data.character_name] = button
+
+	var details := _mobile_button("Character details", Vector2(right_x, 392), Vector2(right_width, 65))
+	details.name = "CharacterDetailsToggle"
+	var mini = preload("res://scripts/formation_history.gd").new()
+	mini.position = Vector2(right_x, 468)
+	mini.size = Vector2(220, 215)
+	mini.scale = Vector2(0.86, 0.86)
+	mini.snapshot = GameState.get_visible_enemy_history()
+	add_child(mini)
+	placement_overview.append(mini)
+	trait_bar_label = _mobile_label("", Vector2(right_x + 198, 470), Vector2(right_width - 198, 100), 26)
+	trait_bar_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	trait_bar_label.size = Vector2(right_width - 198, 90)
+	placement_overview.append(trait_bar_label)
+	var hint := _mobile_label("Tap any occupied hex to select again. Enemy positions remain hidden.", Vector2(right_x + 198, 565), Vector2(right_width - 198, 84), 25)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.size = Vector2(right_width - 198, 84)
+	placement_overview.append(hint)
+	create_character_ledger()
+	var panel: PanelContainer = get_node("CharacterLedger")
+	panel.position = Vector2(right_x, 468)
+	panel.size = Vector2(right_width, 183)
+	_mobile_ledger_fonts(panel)
+	details.pressed.connect(func():
+		panel.visible = not panel.visible
+		for overview in placement_overview:
+			overview.visible = not panel.visible
+		details.text = "Back to formation" if panel.visible else "Character details"
+	)
+	placement_count_label = _mobile_label("", Vector2(right_x, 654), Vector2(right_width * 0.34, 90), 30)
+	start_round_button = _mobile_button("START ROUND", Vector2(right_x + right_width * 0.38, 654), Vector2(right_width * 0.62, 90))
+	start_round_button.pressed.connect(_on_start_round_pressed)
+
+func _resize_mobile_placement() -> void:
+	# Portrait is handled by the browser rotate gate. Rebuild in landscape
+	# only, preserving the same timer/formation/selection and avoiding stale hitboxes.
+	if round_starting or not mobile_placement or get_viewport_rect().size.x < 1100.0:
+		return
+	if is_equal_approx(mobile_layout_width, get_viewport_rect().size.x):
+		return
+	var was_paused := not placement_timer_active
+	var ledger_visible: bool = get_node("CharacterLedger").visible
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	grid_buttons.clear()
+	character_buttons.clear()
+	placement_overview.clear()
+	create_mobile_placement_ui()
+	if was_paused:
+		get_node("MobilePause").text = "Resume timer"
+	if mobile_inspected_character != null:
+		update_character_ledger(mobile_inspected_character)
+	if ledger_visible:
+		get_node("CharacterDetailsToggle").pressed.emit()
+	update_placement_ui()
+	update_placement_timer_display()
+
+func _mobile_button(text: String, at: Vector2, dimensions: Vector2) -> Button:
+	var button := Button.new()
+	button.position = at
+	button.size = dimensions
+	button.text = text
+	button.add_theme_font_size_override("font_size", 29)
+	add_child(button)
+	return button
+
+func _mobile_label(text: String, at: Vector2, dimensions: Vector2, font_size: int) -> Label:
+	var label := _ui_label(text, at, font_size)
+	label.size = dimensions
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+func _mobile_ledger_fonts(node: Node) -> void:
+	if node is Label:
+		node.add_theme_font_size_override("font_size", 26)
+		node.custom_minimum_size = Vector2.ZERO
+	for child in node.get_children():
+		_mobile_ledger_fonts(child)
 
 func can_place(data: CharacterData, cell: Vector2i) -> bool:
 	return not round_starting and data != null and data in GameState.selected_team and preload("res://scripts/board_layout.gd").is_valid(cell) and (not occupied_cells.has(cell) or occupied_cells[cell] == data)
@@ -581,6 +765,8 @@ func update_character_ledger(
 
 	if character == null:
 		return
+	if mobile_placement:
+		mobile_inspected_character = character
 
 
 	ledger_title.text = (
@@ -1661,8 +1847,12 @@ func update_placement_ui() -> void:
 		var placed: bool = find_character_position(data) != Vector2i(-1, -1)
 		button.text = data.character_name + "\n" + ("PLACED" if placed else data.class_role)
 		button.modulate = Color("ffe1a1") if data == selected_character else Color.WHITE
-	selected_label.text = "Choose a hex for " + selected_character.character_name if selected_character != null else "Drag a teammate from the bench onto an empty hex. Drag again to reposition."
-	placement_count_label.text = "Placed: %d / 4  •  Same positions when combat begins" % occupied_cells.size()
+	if mobile_placement:
+		selected_label.text = "Tap a hex for " + selected_character.character_name if selected_character != null else "Tap a teammate, then tap an empty hex."
+		placement_count_label.text = "Placed: %d / 4" % occupied_cells.size()
+	else:
+		selected_label.text = "Choose a hex for " + selected_character.character_name if selected_character != null else "Drag a teammate from the bench onto an empty hex. Drag again to reposition."
+		placement_count_label.text = "Placed: %d / 4  •  Same positions when combat begins" % occupied_cells.size()
 	start_round_button.disabled = occupied_cells.size() != 4 or round_starting
 
 func update_placement_timer_display() -> void:
