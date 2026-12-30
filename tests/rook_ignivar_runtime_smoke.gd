@@ -3,6 +3,7 @@ extends "res://tests/balance_benchmark.gd"
 func run() -> void:
 	var pace:=0.75 if OS.get_cmdline_user_args().has("75") else 1.0
 	var baseline:=OS.get_cmdline_user_args().has("baseline")
+	var special_fixture:=OS.get_cmdline_user_args().has("special")
 	seed(420)
 	var a:=team_from_names(["Brontis","Scyrix","Tharos","Raxen"])
 	var b:=team_from_names(["Veltrix","Aurex","Solvyr","Ignivar"])
@@ -12,6 +13,8 @@ func run() -> void:
 	state.wins_needed=1
 	state.selected_team.assign(a)
 	state.enemy_team.assign(b)
+	if special_fixture:
+		state.enemy_character_upgrades["Ignivar"] = [root.get_node("UpgradeDatabase").get_special("Ignivar").duplicate(true)]
 	state.player_placements=formation(a)
 	state.enemy_placements=formation(b)
 	var game=load("res://game.tscn").instantiate()
@@ -20,6 +23,8 @@ func run() -> void:
 	var rig_count:=0
 	for unit in get_nodes_in_group("Characters"):
 		unit.debug_combat_logs=false
+		if special_fixture and unit.character_data.character_name=="Ignivar":
+			unit.attack_count=9
 		var controller=unit.character_animation
 		if is_instance_valid(controller.articulated_rig):
 			rig_count+=1
@@ -35,6 +40,7 @@ func run() -> void:
 	var seen_attack:=false
 	var seen_walk:=false
 	var seen_release:=false
+	var seen_heavy:=false
 	while not game.combat_over and frames<4800:
 		await process_frame
 		frames+=1
@@ -45,13 +51,14 @@ func run() -> void:
 				if ctrl.articulated_rig.visible and ctrl.current_pose==&"attack":seen_attack=true
 				if ctrl.articulated_rig.visible and ctrl.current_pose==&"walk":seen_walk=true
 				if ctrl.articulated_rig.visible and ctrl.rig_released and ctrl.articulated_rig.recoil_strength > 0.0: seen_release=true
+				if ctrl.articulated_rig.visible and ctrl.rig_released and unit.attack_count==10 and ctrl.articulated_rig.recoil_strength > 1.0: seen_heavy=true
 			snapshot.append([unit.character_data.character_name,unit.current_health,unit.attack_count,snappedf(unit.position.x,.001),snappedf(unit.position.y,.001)])
 		if frames%30==0 or game.combat_over:
 			print("TRACE ",frames," ",JSON.stringify(snapshot))
 	print("RESULT ",state.get_match_winner()," ",frames)
-	print("VISUAL ",seen_attack," ",seen_walk," ",seen_release)
+	print("VISUAL ",seen_attack," ",seen_walk," ",seen_release," heavy=",seen_heavy)
 	var finished: bool=game.combat_over
 	game.stop_all_combat_processing()
 	game.queue_free()
 	await process_frame
-	quit(0 if finished and (baseline or (seen_attack and seen_walk and seen_release)) else 1)
+	quit(0 if finished and (baseline or (seen_attack and seen_walk and seen_release and (not special_fixture or seen_heavy))) else 1)
