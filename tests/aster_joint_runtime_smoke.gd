@@ -27,8 +27,8 @@ func run() -> void:
 				controller.articulated_rig.free()
 				controller.articulated_rig=null
 				controller._update_frame_pose()
-	if rig_count != 3:
-		push_error("Expected Veyra and Solvyr review plus approved Mavros rigs")
+	if rig_count != 4:
+		push_error("Expected Veyra, Solvyr, Aurex and approved Mavros rigs")
 		quit(1)
 		return
 	var frames:=0

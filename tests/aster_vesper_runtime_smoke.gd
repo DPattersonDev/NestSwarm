@@ -27,7 +27,7 @@ func run() -> void:
 				controller.articulated_rig.free()
 				controller.articulated_rig=null
 				controller._update_frame_pose()
-	if rig_count != 4:
+	if rig_count != 5:
 		push_error("Expected new Melora and Tharos plus previously reviewed Solvyr and approved Mavros rigs")
 		quit(1)
 		return

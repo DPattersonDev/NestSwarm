@@ -7,7 +7,7 @@ Single persistent review branch: atlas/animation-aster. Main and approved sprite
 | Vesper | Veyra | Recovered weighted spear and planted stride from f3841cf; seam/feather and changing cadence remain |
 | Vesper | Melora | Second batch: attached staff, forward cast, planted stride, torso clipping; seam/real renderer review pending |
 | Vesper | Tharos | Second batch: twin hook sweep, planted stride, torso clipping; seam/real renderer review pending |
-| Vesper | Aurex | Original atlas only; inspect body/weapon before authoring |
+| Vesper | Aurex | Third batch: 11 original-atlas polygon joints, needle extension, planted stride and wing cues; rendered seam review pending |
 | Vesper | Zekrin | Original atlas only; inspect body/weapon before authoring |
 | Lepidra | Mavros | Approved V3 remains unchanged; further polish after unrigged roster |
 | Lepidra | Solvyr | Recovered 576-vertex shader variant from 75315aa; silhouette fidelity and planted stance still pending |
@@ -29,3 +29,12 @@ Melora and Tharos build on the original cutout study (72c64b8), not substituted 
 - Prior cumulative Veyra/Solvyr 100% 609 and 75% 789 frames traces unchanged, observed walking/attacking, Veyra release. Approved Mavros articulated smoke PASS. Fresh import finished; earlier cloud disconnected so rebuilt and retested exact working source. Headless renderer cannot verify actual shader visuals/FPS.
 - Reproduce: `godot --headless -s tests/aster_vesper_pose_smoke.gd`; `godot --headless --fixed-fps 60 -s tests/aster_vesper_runtime_smoke.gd -- 100 baseline` vs candidate; repeat 75. Earlier comparison additionally restored previous-release scripts/character.gd in baseline then restored candidate before tests.
 - Next: Aurex original atlas and distinct motion, then Zekrin/Lunara; revisit Melora/Tharos visual seams at actual rendered battle scale. Keep moving; no main merge.
+
+
+## Third batch — December 30 afternoon
+Aurex is a new original-atlas 11-part polygon rig authored from the existing first atlas cell, with no modified/new raster textures. Two arm joints carry the actual green-needle gauntlet from low rest to forward launch; he braces the rear foot, leans into the shot then recovers, while lower wing and cloth joints respond subtly. Cutout polygons retain the lower-wing silhouette and avoid overlapping the original green needle region as far as possible. Existing original atlas remains hit/death/fallback, and the shared melee/ranged release fix from the preceding commit supplies real FX timing.
+
+- 11 valid triangulated source polygons; no UV outside first cell. 4,803 stance samples at 48,72,96 px/s plus 221 attack samples: planted slip .0001365 source px, endpoint .0000738, attack foot .0000629, forward needle tip movement 250.04 source px, reach clamp zero. This is mechanical endpoint validation, not rendered fidelity.
+- Actual seeded 4v4 shows Aurex walk, attack, real release and follow-through after .12, figure 56px high. At 100% 609 frames and 75% 789 frames, both team2 and byte-identical TRACE/RESULT without/with Aurex. Original stats and all other candidate rigs unchanged.
+- Reviewed a non-rendered reconstruction of exact joint transforms and original pixels for the silhouette; not a Godot screenshot. Remaining minor polygon overlap/occluded seam refinement and actual mobile renderer performance must be reviewed. No claim of finished-quality graphics, no main merge.
+- Tests: `tests/aster_aurex_pose_smoke.gd` and `tests/aster_aurex_runtime_smoke.gd` at 100/75 baseline/candidate. Prior joint test counts updated for Aurex; other roster rigs keep their own tests. Next: Zekrin then Lunara, with visual revision of Aurex/Melora/Tharos when actual renderer available.
