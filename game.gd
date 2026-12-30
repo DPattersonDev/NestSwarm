@@ -1127,13 +1127,15 @@ func create_battle_ui() -> void:
 func _layout_battle_hud() -> void:
 	var viewport_size := get_viewport_rect().size
 	if mobile_battle:
+		var safe_rect := preload("res://scripts/web_viewport.gd").safe_viewport_rect(get_viewport_rect())
+		viewport_size = safe_rect.size
 		var board_width := viewport_size.x * 0.45
 		# Crop decorative ceiling and footer rather than stretching the art.
 		# Retain the outer arena tiles and the full expected sprite envelope.
 		var zoom := minf(viewport_size.y / 560.0, board_width / 460.0)
-		var offset := Vector2(board_width * 0.5, viewport_size.y * 0.5) - Vector2(430, 355) * zoom
+		var offset := safe_rect.position + Vector2(board_width * 0.5, viewport_size.y * 0.5) - Vector2(430, 355) * zoom
 		get_viewport().canvas_transform = Transform2D(Vector2(zoom, 0), Vector2(0, zoom), offset)
-		hud.position = Vector2(board_width + 6, 6)
+		hud.position = safe_rect.position + Vector2(board_width + 6, 6)
 		hud.size = Vector2(viewport_size.x - board_width - 12, viewport_size.y - 12)
 		return
 	hud.position = Vector2(680, 16)

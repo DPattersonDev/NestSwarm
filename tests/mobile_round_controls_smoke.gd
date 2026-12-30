@@ -28,13 +28,15 @@ func click(control: Control, touch: bool = false) -> void:
 		await process_frame
 		await process_frame
 func capture(name: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("/tmp/mobile-round-" + name + ".png")
 func check_hit(control: Control) -> void:
-	check(root.get_visible_rect().encloses(control.get_global_rect()), "Clipped target " + control.name)
-	check(root.get_final_transform().basis_xform(control.size).y >= 44, "Undersized target " + control.name)
+	check(preload("res://scripts/web_viewport.gd").safe_viewport_rect(root.get_visible_rect()).encloses(control.get_global_rect()), "Clipped target " + control.name)
+	check(root.get_final_transform().basis_xform(control.get_global_transform().basis_xform(control.size)).y >= 44, "Undersized target " + control.name)
 func run() -> void:
-	root.size = Vector2i(844, 340)
+	root.size = Vector2i(844, 390) if "--native-phone-test" in OS.get_cmdline_user_args() else Vector2i(844, 340)
 	await process_frame
 	var state = root.get_node("GameState")
 	state.configure_ai_challenge("medium")

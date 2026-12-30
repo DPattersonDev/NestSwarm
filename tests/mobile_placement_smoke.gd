@@ -30,7 +30,8 @@ func click(button: Button, touch: bool = false) -> void:
 		await process_frame
 		await process_frame
 func run() -> void:
-	root.size = Vector2i(844, 340)
+	var native := "--native-phone-test" in OS.get_cmdline_user_args()
+	root.size = Vector2i(844, 390) if native else Vector2i(844, 340)
 	await process_frame
 	var state = root.get_node("GameState")
 	state.configure_ai_challenge("medium")
@@ -44,16 +45,16 @@ func run() -> void:
 	check(placement.grid_buttons.size() == 16 and placement.character_buttons.size() == 4, "Missing controls")
 	await click(placement.get_node("MobilePause"))
 	check(not placement.placement_timer_active, "Pause did not work")
-	var bounds := root.get_visible_rect()
+	var bounds := preload("res://scripts/web_viewport.gd").safe_viewport_rect(root.get_visible_rect())
 	for tile in placement.grid_buttons.values():
 		check(bounds.encloses(tile.get_global_rect()), "Tile is clipped")
 		check(tile._has_point(tile.size / 2), "Center must hit")
 		check(not tile._has_point(Vector2.ZERO), "Corner outside polygon accepted")
-		var physical_size: Vector2 = root.get_final_transform().basis_xform(tile.size)
+		var physical_size: Vector2 = root.get_final_transform().basis_xform(tile.get_global_transform().basis_xform(tile.size))
 		check(physical_size.x >= 44.0 and physical_size.y >= 44.0, "Tile too small: %s" % physical_size)
 	for card in placement.character_buttons.values():
 		check(bounds.encloses(card.get_global_rect()), "Card clipped")
-		check(root.get_final_transform().basis_xform(card.size).y >= 44, "Card too small")
+		check(root.get_final_transform().basis_xform(card.get_global_transform().basis_xform(card.size)).y >= 44, "Card too small")
 	check(bounds.encloses(placement.start_round_button.get_global_rect()), "Start clipped")
 	var spots := [Vector2i(0,3), Vector2i(2,3), Vector2i(1,0), Vector2i(3,1)]
 	for i in range(4):
@@ -74,16 +75,17 @@ func run() -> void:
 	await click(placement.get_node("CharacterDetailsToggle"))
 	check(placement.get_node("CharacterLedger").visible, "Ledger inaccessible")
 	await click(placement.get_node("CharacterDetailsToggle"))
-	root.size = Vector2i(760, 340)
+	root.size = Vector2i(760, 390) if native else Vector2i(760, 340)
 	await process_frame
 	await process_frame
 	check(not placement.placement_timer_active, "Resize resumed paused timer")
 	check(placement.occupied_cells.size() == 4, "Resize lost formation")
-	root.size = Vector2i(844, 340)
+	root.size = Vector2i(844, 390) if native else Vector2i(844, 340)
 	await process_frame
 	await process_frame
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("/tmp/mobile-placement-native.png")
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("/tmp/mobile-placement-native.png")
 	var exact: Dictionary = state.player_placements.duplicate()
 	await click(placement.start_round_button)
 	if current_scene == placement:

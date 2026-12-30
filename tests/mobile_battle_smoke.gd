@@ -6,10 +6,11 @@ func check(ok: bool, message: String) -> void:
 		push_error(message)
 
 func run() -> void:
-	root.size = Vector2i(844, 340)
+	var native_size := OS.get_cmdline_user_args().has("--native-phone-test") or OS.get_cmdline_user_args().has("--native-comparison-size")
+	root.size = Vector2i(844, 390) if native_size else Vector2i(844, 340)
 	await process_frame
 	var pace := 0.75 if OS.get_cmdline_user_args().has("75") else 1.0
-	var mobile := OS.get_cmdline_user_args().has("--mobile-battle-test")
+	var mobile := OS.get_cmdline_user_args().has("--mobile-battle-test") or OS.get_cmdline_user_args().has("--native-phone-test")
 	seed(420)
 	var a := team_from_names(["Tharos","Scyrix","Mavros","Raxen"])
 	var b := team_from_names(["Veltrix","Aurex","Solvyr","Ignivar"])
@@ -37,7 +38,7 @@ func run() -> void:
 		if frame % 30 == 0 or game.combat_over:
 			print("TRACE ", frame, " ", JSON.stringify(snapshot))
 		if frame == 12 and mobile:
-			var bounds := root.get_visible_rect()
+			var bounds := preload("res://scripts/web_viewport.gd").safe_viewport_rect(root.get_visible_rect())
 			print("HUD_GEOMETRY ",game.hud.size," ",game.hud.get_combined_minimum_size())
 			for child in game.hud_content.get_children():
 				print("HUD_CHILD ",child.name," ",child.size," ",child.get_combined_minimum_size()," ",child.visible)
