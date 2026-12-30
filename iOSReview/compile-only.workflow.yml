@@ -1,0 +1,83 @@
+# INACTIVE TEMPLATE. Do not install or dispatch without David's approval.
+name: NestSwarm unsigned iPhoneOS compile proof
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    # Public repository standard runner only. Never switch to paid larger runners.
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      SOURCE_SHA: 8fc46c9db93cbc8b17706ac3f9c67bad731f78e9
+      GODOT_RELEASE: 4.8-stable
+      GODOT_SHA256: dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a
+      TEMPLATES_SHA256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
+    steps:
+      - name: Verify toolchain and fetch pinned official release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          xcode-select -p
+          xcrun --sdk iphoneos --show-sdk-version
+          cd "$RUNNER_TEMP"
+          base="https://github.com/godotengine/godot-builds/releases/download/$GODOT_RELEASE/Godot_v$GODOT_RELEASE"
+          curl --fail --location --retry 3 "$base"_macos.arm64.zip -o godot.zip
+          curl --fail --location --retry 3 "$base"_export_templates.tpz -o templates.tpz
+          printf '%s  godot.zip\n%s  templates.tpz\n' "$GODOT_SHA256" "$TEMPLATES_SHA256" | shasum -a 256 -c -
+          mkdir godot-editor
+          ditto -x -k godot.zip godot-editor
+          GODOT="$(find godot-editor -type f -path '*/Contents/MacOS/Godot')"
+          test -x "$GODOT"
+          "$GODOT" --version | grep -E '^4\.8\.stable\.official'
+          template_dir="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"
+          mkdir -p "$template_dir"
+          unzip -p templates.tpz templates/version.txt > "$template_dir/version.txt"
+          grep -Fx '4.8.stable' "$template_dir/version.txt"
+          unzip -p templates.tpz templates/ios.zip > "$template_dir/ios.zip"
+          unzip -tq "$template_dir/ios.zip"
+          rm godot.zip templates.tpz
+          printf 'GODOT=%s/%s\n' "$RUNNER_TEMP" "$GODOT" >> "$GITHUB_ENV"
+      - name: Fetch exact reviewed game source without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir game-source
+          cd game-source
+          git init
+          git remote add origin https://github.com/DPattersonDev/NestSwarm.git
+          git fetch --depth=1 origin "$SOURCE_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Export project and compile unsigned device app
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/game-source"
+          sips -z 1024 1024 WebReview/assets/icon-512.png --out iOSReview/generated-icon.png
+          python3 iOSReview/prepare_preset.py --disposable-project . --build 1 --unsigned-local-only
+          "$GODOT" --headless --editor --import --quit
+          OUT="$RUNNER_TEMP/nestswarm-ios-proof"
+          mkdir "$OUT"
+          "$GODOT" --headless --export-release "NestSwarm iOS Compile Review" "$OUT/NestSwarm.xcodeproj"
+          test -d "$OUT/NestSwarm.xcodeproj"
+          xcodebuild -list -project "$OUT/NestSwarm.xcodeproj"
+          xcodebuild -project "$OUT/NestSwarm.xcodeproj" -scheme NestSwarm \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$OUT/DerivedData" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" build
+          python3 iOSReview/package_ipa.py "$OUT/DerivedData/Build/Products/Release-iphoneos/NestSwarm.app" "$OUT/NestSwarm-PersonalTest.ipa"
+          shasum -a 256 "$OUT/NestSwarm-PersonalTest.ipa"
+          echo 'Unsigned device compile and IPA packaging proof passed. NOT installed or delivered.'
+      - name: Remove temporary app and source, without uploading
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$RUNNER_TEMP"
+          rm -rf "$RUNNER_TEMP/nestswarm-ios-proof" "$RUNNER_TEMP/game-source"
