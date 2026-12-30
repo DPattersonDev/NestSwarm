@@ -7,7 +7,7 @@ func _ready() -> void:
 	buttons.add_theme_constant_override("separation", 9)
 	menu.add_child(buttons)
 	_add_mode(buttons, "VS AI", _on_ai_pressed, true)
-	if not OS.has_feature("web"):
+	if not OS.has_feature("web") and not OS.has_feature("ios_compile_review"):
 		_add_mode(buttons, "CASUAL PVP", _on_casual_pressed)
 		_add_mode(buttons, "RANKED • IN DEVELOPMENT", _on_ranked_pressed)
 		_add_mode(buttons, "LOCAL CUSTOM MATCH", _on_custom_pressed)
