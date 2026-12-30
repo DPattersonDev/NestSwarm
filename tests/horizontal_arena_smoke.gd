@@ -29,6 +29,8 @@ func touch_click(at: Vector2) -> void:
 func run() -> void:
 	var native := OS.get_cmdline_user_args().has("--native-phone-test")
 	root.size = Vector2i(844,390) if native else Vector2i(844,340)
+	if OS.get_cmdline_user_args().has("--compact-phone"):
+		root.size = Vector2i(667,320) if native else Vector2i(568,260)
 	await process_frame
 	var pace := 0.75 if OS.get_cmdline_user_args().has("75") else 1.0
 	var horizontal := OS.get_cmdline_user_args().has("--horizontal-arena-review")
@@ -92,8 +94,14 @@ func run() -> void:
 				for c in Board.global_cells():
 					var at: Vector2 = camera * Board.center(c)
 					check((camera.affine_inverse() * at).distance_to(Board.center(c)) < 0.001, "Cell transform invertible")
-					for point in Board.polygon(c):
+					var poly := Board.polygon(c)
+					var projected_bounds := Rect2(camera * poly[0], Vector2.ZERO)
+					for point in poly:
 						check(safe.has_point(camera * point),"All 32 hex polygons in safe area")
+						projected_bounds = projected_bounds.expand(camera * point)
+					for panel in game.horizontal_side_panels:
+						check(not projected_bounds.intersects(panel.get_global_rect()), "Hex is clear of side roster")
+					check(not projected_bounds.intersects(game.horizontal_score_panel.get_global_rect()), "Hex is clear of score")
 				for panel in game.horizontal_side_panels:
 					check(safe.encloses(panel.get_global_rect()), "Side roster panel fits")
 				for entry in game.roster_rows:
@@ -105,6 +113,8 @@ func run() -> void:
 				mouse_click(entry.button.get_global_rect().get_center())
 				check(game.selected_battle_character == entry.unit.get_ref() and game.hud.visible,"Roster inspection opens")
 		if horizontal and frame == 13:
+			check(View.safe_viewport_rect(root.get_visible_rect()).encloses(game.horizontal_close.get_global_rect()), "Close action safe")
+			check(root.get_final_transform().basis_xform(game.horizontal_close.size).y >= 44.0, "Close action >=44px")
 			mouse_click(game.horizontal_close.get_global_rect().get_center())
 			check(not game.hud.visible,"Inspection closes")
 		if horizontal and frame == 14:
@@ -125,6 +135,14 @@ func run() -> void:
 	if horizontal:
 		check(game.hud.visible and game.results_panel.visible, "Actual match results overlay visible")
 		check(View.safe_viewport_rect(root.get_visible_rect()).encloses(game.hud.get_global_rect()), "Match results overlay in safe bounds")
+		await process_frame
+		for control in game.results_panel.get_children():
+			if control is Button:
+				check(root.get_final_transform().basis_xform(control.size).y >= 44.0, "Result action >=44px")
+				game.mobile_results_scroll.ensure_control_visible(control)
+				await process_frame
+				await process_frame
+				check(game.mobile_results_scroll.get_global_rect().grow(1.0).encloses(control.get_global_rect()), "Result action scrolls into complete view")
 	game.stop_all_combat_processing()
 	game.queue_free()
 	await process_frame

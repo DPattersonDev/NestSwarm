@@ -69,3 +69,49 @@ the earlier concept or trace-derived reconstruction is a real screenshot.
 This cloud environment denied Xvfb's local Unix display socket; headless
 Godot cannot provide a reliable visual capture. Actual GPU render, physical
 device performance/safe-area, and visual evaluation remain pending.
+
+### Portable graphical capture runner
+
+Use `WebReview/capture_horizontal.ps1` on a **fresh review checkout**, not the
+main working tree. It accepts the installed Godot 4.8 console executable,
+creates a new output directory, performs only a local import and two GUI
+battle runs, checks all six expected PNGs are nonempty, and compares the
+every-frame gameplay trace. No networking, server, upload or overwrite.
+For example:
+
+```powershell
+.\WebReview\capture_horizontal.ps1 -GodotConsoleExe 'C:\Godot\Godot_v4.8-stable_win64_console.exe'
+```
+
+The script is intentionally a graphical run; a headless dummy renderer cannot
+produce approval evidence. Linux cloud capture was attempted using the real
+X11/Compatibility entry point, but no X11 or Wayland display was available.
+There is no local installed Web export template or Chromium executable on
+this cloud session. No screenshot was produced; visual approval still waits
+for a graphical computer.
+
+### Compact phone responsive review (Lumen)
+
+At 568×260 landscape, the old live candidate's side buttons were only
+34.2 display px tall (8 out of 8 failed the 44px test). The review now chooses
+minimum target height from available CSS/native display points, independent
+of framebuffer DPI, and ensures a minimum readable side-label font. The
+side panels widen only when the labels require it; the current 844×340 board
+scale remains 48.63px per nominal 56 world-px figure. Inspection close and
+scrollable result actions receive the same minimum targets; no gameplay,
+underlying board, arena art, sprite, placement, desktop or default vertical
+changes.
+
+`--compact-phone` exercises 568×260 modeled Web and 667×320 modeled native.
+The real Godot fixed-step battle and read-only inspection tests now also
+check that all 32 hex polygon bounds are unobstructed by side panels/score,
+the close action reaches 44px, and result buttons scroll completely into
+view. All eight baseline/horizontal pairs at 100% and 75%, across
+844×340 Web / 568×260 Web / 844×390 native-safe / 667×320 native-safe passed
+with zero failures, byte-identical every-frame target, HP, shield, attack,
+position and velocity traces, 528 / 760 frames and winner team 2. The
+compact figures projected 26.00 → 37.19px (Web) and 30.28 → 40.12px
+(native-safe); physical iPhone and real font/FX rendering remain unverified.
+
+The PowerShell capture runner was source-reviewed only because Windows
+and the graphical display are not available to this cloud session.

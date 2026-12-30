@@ -135,6 +135,9 @@ var horizontal_side_panels: Array[PanelContainer] = []
 var horizontal_team_lists: Array[VBoxContainer] = []
 var horizontal_score_panel: PanelContainer
 var horizontal_close: Button
+var horizontal_touch_min := 100.0
+var horizontal_label_font := 28
+var horizontal_small_font := 25
 var previous_battle_canvas := Transform2D.IDENTITY
 var mobile_results_scroll: ScrollContainer
 const BattleStats = preload("res://scripts/combat_statistics.gd")
@@ -1044,6 +1047,8 @@ func _show_match_results() -> void:
 		menu.add_theme_font_size_override("font_size", 28)
 	menu.pressed.connect(func(): get_tree().change_scene_to_file("res://Scene/MainMenu.tscn"))
 	results_panel.add_child(menu)
+	if horizontal_arena:
+		_horizontal_update_metrics()
 
 
 # =========================================================
@@ -1200,11 +1205,54 @@ func _create_horizontal_rosters(layer: Node) -> void:
 	# through while it is hidden.
 	hud.get_parent().move_child(hud, -1)
 
+# The phone's CSS/native display points can be much smaller than its
+# renderer framebuffer. Keep the side controls and overlay close action
+# comfortable after Godot's viewport stretch and native display scale.
+func _horizontal_point_scale() -> float:
+	var point_height := float(DisplayServer.window_get_size().y)
+	if OS.has_feature("web"):
+		var browser = JavaScriptBridge.get_interface("window")
+		if browser != null:
+			point_height = float(browser.innerHeight)
+			var visual = browser.visualViewport
+			if visual != null and float(visual.height) > 0.0:
+				point_height = minf(point_height, float(visual.height))
+	elif preload("res://scripts/web_viewport.gd").is_native_handheld():
+		point_height /= maxf(1.0, DisplayServer.screen_get_scale())
+	return maxf(0.1, point_height / maxf(1.0, get_viewport_rect().size.y))
+
+func _horizontal_button_metrics(button: Button) -> void:
+	button.custom_minimum_size.y = horizontal_touch_min
+	button.add_theme_font_size_override("font_size", horizontal_label_font)
+
+func _horizontal_update_metrics() -> void:
+	var point_scale := _horizontal_point_scale()
+	horizontal_touch_min = maxf(100.0, ceil(44.0 / point_scale))
+	horizontal_label_font = maxi(28, ceili(13.0 / point_scale))
+	horizontal_small_font = maxi(25, ceili(12.0 / point_scale))
+	for column in horizontal_team_lists:
+		(column.get_child(0) as Label).add_theme_font_size_override("font_size", horizontal_small_font)
+	for entry in roster_rows:
+		_horizontal_button_metrics(entry.button)
+	_horizontal_button_metrics(horizontal_close)
+	score_label.add_theme_font_size_override("font_size", horizontal_label_font)
+	ledger_title_label.add_theme_font_size_override("font_size", horizontal_label_font)
+	ledger_stats_label.add_theme_font_size_override("font_size", horizontal_small_font)
+	ledger_effects_label.add_theme_font_size_override("font_size", horizontal_small_font)
+	for control in results_panel.get_children():
+		if control is Button:
+			_horizontal_button_metrics(control)
+		elif control is Label:
+			control.add_theme_font_size_override("font_size", horizontal_small_font)
+
 func _horizontal_layout(safe: Rect2) -> void:
 	# Rotate the existing calibrated arena texture and 32 world cells.
 	# Crop outer decorative edges to free screen area; actual hex rectangle
 	# and expected character envelope still fit. No world coords are changed.
-	var side := maxf(225.0, safe.size.x * 0.135)
+	_horizontal_update_metrics()
+	# Reserve enough lateral space for the long roster names at minimum
+	# readable font sizes, including the panel padding.
+	var side := maxf(maxf(225.0, safe.size.x * 0.135), horizontal_label_font * 5.8 + 30.0)
 	var board_width := safe.size.x - side * 2.0 - 16.0
 	var zoom := minf(board_width / 560.0, (safe.size.y - 100.0) / 340.0)
 	var basis := Transform2D(Vector2(0, zoom), Vector2(-zoom, 0), Vector2.ZERO)
@@ -1251,6 +1299,7 @@ func _add_roster_entry(unit: Node) -> void:
 	var entry := {"unit": weakref(unit), "name": unit.get_character_name(), "team": unit.team_id, "button": button}
 	roster_rows.append(entry)
 	if horizontal_arena:
+		_horizontal_button_metrics(button)
 		horizontal_team_lists[unit.team_id - 1].add_child(button)
 	else:
 		roster_panel.add_child(button)
