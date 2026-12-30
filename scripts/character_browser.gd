@@ -1,5 +1,5 @@
 extends Control
-## A read-only codex: it never writes GameState or modifies CharacterData.
+## Codex never writes GameState or CharacterData; optional read acknowledgments reward the guest profile.
 const Catalog = preload("res://scripts/character_catalog.gd")
 const CharacterInstincts = preload("res://scripts/character_instincts.gd")
 const CANVAS := Vector2(1440, 900)
@@ -314,6 +314,7 @@ func _create_overview(data: CharacterData) -> void:
   card.add_child(column)
   column.add_child(_label("%d %s  ·  %s" % [2 if i == 0 else 4, data.faction, bonus[0]], 19, GOLD))
   column.add_child(_body(bonus[1], 17))
+ _create_exploration_claim(overview, data, "overview")
  overview.add_child(_button("Open Story  →", _set_page.bind(true)))
 
 func _ability(definition: Dictionary, category: String) -> void:
@@ -347,7 +348,31 @@ func _create_story(data: CharacterData) -> void:
  story.add_child(_body(CharacterInstincts.relationship_text(data.character_name), 19))
  story.add_child(_label("SPECIES & INSTINCT", 16, GOLD))
  story.add_child(_body(CharacterInstincts.inspiration_text(data.character_name, data.faction), 17, MUTED))
+ _create_exploration_claim(story, data, "story")
  story.add_child(_button("←  Back to Overview", _set_page.bind(false)))
+
+func _create_exploration_claim(page: VBoxContainer, data: CharacterData, section: String) -> void:
+ var reward: int = PlayerProfile.exploration_reward_for(data.character_name, section)
+ if reward <= 0:
+  return
+ page.add_child(_body("Exploration reward · one-time, guest-local Nectar. Mark this page read after exploring it.", 16, MUTED))
+ var button := _button("", func() -> void: pass)
+ button.name = "ExplorationClaim"
+ page.add_child(button)
+ var refresh := func():
+  var claimed: bool = PlayerProfile.exploration_claimed(data.character_name, section)
+  button.disabled = claimed or not PlayerProfile.available
+  button.text = "Claimed · %d Nectar" % reward if claimed else ("Mark read · +%d local Nectar" % reward if PlayerProfile.available else "Guest profile unavailable")
+ refresh.call()
+ button.pressed.connect(func():
+  # Ignore a stale or hidden button if the player switched pages or characters.
+  if current_character() != data or not page.visible or button.get_parent() != page or button.is_queued_for_deletion():
+   return
+  var result: String = PlayerProfile.claim_exploration(data.character_name, section)
+  refresh.call()
+  if result == "save_failed":
+   button.text = "Save failed · retry +%d Nectar" % reward
+ )
 
 func _create_thumbnails() -> void:
  _clear(thumbnail_strip)
