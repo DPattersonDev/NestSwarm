@@ -223,7 +223,7 @@ func check_for_replacement_catchup() -> void:
 # =========================================================
 
 func create_upgrade_ui() -> void:
-	phone_round = (OS.has_feature("web") or (OS.is_debug_build() and "--mobile-round-test" in OS.get_cmdline_user_args())) and DisplayServer.window_get_size().y < 600
+	phone_round = preload("res://scripts/web_viewport.gd").use_short_layout("--mobile-round-test")
 	bold_font = SystemFont.new()
 	bold_font.font_names = PackedStringArray(["Segoe UI", "Arial", "Noto Sans"])
 	bold_font.font_weight = 700

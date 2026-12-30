@@ -79,7 +79,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	create_full_roster()
-	phone_round = (OS.has_feature("web") or (OS.is_debug_build() and "--mobile-round-test" in OS.get_cmdline_user_args())) and DisplayServer.window_get_size().y < 600
+	phone_round = preload("res://scripts/web_viewport.gd").use_short_layout("--mobile-round-test")
 	create_ui()
 	if phone_round:
 		_create_phone_controls()

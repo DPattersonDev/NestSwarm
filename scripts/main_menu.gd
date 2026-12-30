@@ -32,18 +32,25 @@ func _ready() -> void:
 # Only the browser home and Play menus use larger tap targets; desktop and
 # other screens retain their exact current layouts.
 func _mobile_web_home_or_play() -> bool:
-	if not OS.has_feature("web"):
-		return false
 	var source_path: String = get_script().resource_path
-	return source_path in ["res://scripts/main_menu.gd", "res://scripts/play_menu.gd"] and DisplayServer.window_get_size().y < 600
+	return source_path in ["res://scripts/main_menu.gd", "res://scripts/play_menu.gd"] and preload("res://scripts/web_viewport.gd").use_short_layout("--mobile-home-test")
 
 
 func _menu_shell(heading: String) -> VBoxContainer:
+	if _mobile_web_home_or_play():
+		var mat := ColorRect.new()
+		mat.name = "MobileArtMat"
+		mat.color = Color("#18121d")
+		mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(mat)
+		mat.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var background := TextureRect.new()
 	background.name = "Background"
 	background.texture = _background_for_session()
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	# Fit the authored composition in full instead of cropping its edges to
+	# a wide phone screen. Desktop and other screens retain existing cover.
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if _mobile_web_home_or_play() else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -1037,7 +1037,7 @@ func _show_match_results() -> void:
 # =========================================================
 
 func create_battle_ui() -> void:
-	mobile_battle = (OS.has_feature("web") or (OS.is_debug_build() and "--mobile-battle-test" in OS.get_cmdline_user_args())) and DisplayServer.window_get_size().y < 600 and not has_signal("round_finished")
+	mobile_battle = preload("res://scripts/web_viewport.gd").use_short_layout("--mobile-battle-test") and not has_signal("round_finished")
 	hud = PanelContainer.new()
 	hud.name = "BattleHUD"
 	hud.z_index = 25

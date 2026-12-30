@@ -131,7 +131,7 @@ func _ready() -> void:
 	round_starting = false
 
 
-	mobile_placement = (OS.has_feature("web") or (OS.is_debug_build() and "--mobile-placement-test" in OS.get_cmdline_user_args())) and DisplayServer.window_get_size().y < 600
+	mobile_placement = preload("res://scripts/web_viewport.gd").use_short_layout("--mobile-placement-test")
 	if mobile_placement:
 		create_mobile_placement_ui()
 		get_viewport().size_changed.connect(_resize_mobile_placement)

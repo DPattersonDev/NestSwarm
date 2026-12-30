@@ -11,7 +11,7 @@ const OPTIONS := [
 ]
 
 func _ready() -> void:
-	var phone_web := OS.has_feature("web") and DisplayServer.window_get_size().y < 600
+	var phone_web := preload("res://scripts/web_viewport.gd").use_short_layout()
 	var background := ColorRect.new()
 	background.color = Color("#171e2b")
 	add_child(background)

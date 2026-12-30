@@ -417,7 +417,7 @@ func create_random_offer() -> void:
 # =========================================================
 
 func create_selection_ui() -> void:
-	phone_web = OS.has_feature("web") and DisplayServer.window_get_size().y < 600
+	phone_web = preload("res://scripts/web_viewport.gd").use_short_layout()
 	bold_font = SystemFont.new()
 	bold_font.font_names = PackedStringArray(["Segoe UI", "Arial", "Noto Sans"])
 	bold_font.font_weight = 700
