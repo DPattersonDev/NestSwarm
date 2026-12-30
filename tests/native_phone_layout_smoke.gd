@@ -7,6 +7,19 @@ func check(ok: bool, detail: String) -> void:
 		failures += 1
 		push_error(detail)
 
+func buttons_under(node: Node) -> Array[Button]:
+	var result: Array[Button] = []
+	if node is Button:
+		result.append(node)
+	for child in node.get_children():
+		result.append_array(buttons_under(child))
+	return result
+
+func check_primary_buttons(scene: Node, safe: Rect2) -> void:
+	for btn in buttons_under(scene):
+		check(safe.grow(0.05).encloses(btn.get_global_rect()), "Safe primary bounds: " + btn.text)
+		check(root.get_final_transform().basis_xform(btn.get_global_transform().basis_xform(btn.size)).y >= 44, "Primary 44pt equivalent: " + btn.text)
+
 func _initialize() -> void:
 	call_deferred("run")
 
@@ -38,6 +51,16 @@ func run() -> void:
 	var scene_transform: Transform2D = current_scene.get_global_transform()
 	check(actual_safe.grow(0.05).encloses(scene_transform * root.get_visible_rect()), "Real home transform inside safe frame")
 	check(simulated == (current_scene.scale.x < 1.0), "Desktop unscaled; simulated phone letterbox")
+	if simulated:
+		check_primary_buttons(current_scene, actual_safe)
+		change_scene_to_file("res://Scene/PlayMenu.tscn")
+		await scene_changed
+		await process_frame
+		check_primary_buttons(current_scene, actual_safe)
+		change_scene_to_file("res://Scene/AIChallenge.tscn")
+		await scene_changed
+		await process_frame
+		check_primary_buttons(current_scene, actual_safe)
 	change_scene_to_file("res://Scene/CharacterBrowser.tscn")
 	await scene_changed
 	await process_frame

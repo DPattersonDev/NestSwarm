@@ -12,6 +12,7 @@ const OPTIONS := [
 
 func _ready() -> void:
 	var phone_web := preload("res://scripts/web_viewport.gd").use_short_layout()
+	var native_phone := phone_web and (preload("res://scripts/web_viewport.gd").is_native_handheld() or preload("res://scripts/web_viewport.gd").simulated_native_phone())
 	var background := ColorRect.new()
 	background.color = Color("#171e2b")
 	add_child(background)
@@ -50,7 +51,7 @@ func _ready() -> void:
 	column.add_child(pace_label)
 	pace_picker = OptionButton.new()
 	pace_picker.name = "CombatPacePicker"
-	pace_picker.custom_minimum_size = Vector2(440, 68) if phone_web else Vector2(BUTTON_SIZE.x, 34)
+	pace_picker.custom_minimum_size = Vector2(440, 100 if native_phone else 68) if phone_web else Vector2(BUTTON_SIZE.x, 34)
 	if phone_web:
 		pace_picker.add_theme_font_size_override("font_size", 26)
 	pace_picker.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -85,7 +86,7 @@ func _ready() -> void:
 
 	var back := Button.new()
 	back.text = "BACK TO PLAY"
-	back.custom_minimum_size = Vector2(400, 80) if phone_web else BUTTON_SIZE
+	back.custom_minimum_size = Vector2(400, 100 if native_phone else 80) if phone_web else BUTTON_SIZE
 	if phone_web:
 		back.add_theme_font_size_override("font_size", 25)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

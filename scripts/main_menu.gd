@@ -144,6 +144,8 @@ func _menu_button(text: String, action: Callable, primary: bool = false) -> Butt
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(420, 90) if _mobile_web_home_or_play() else BUTTON_SIZE
+	if _mobile_web_home_or_play() and (preload("res://scripts/web_viewport.gd").is_native_handheld() or preload("res://scripts/web_viewport.gd").simulated_native_phone()):
+		button.custom_minimum_size.y = 100
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_font_size_override("font_size", 30 if _mobile_web_home_or_play() else 16)
