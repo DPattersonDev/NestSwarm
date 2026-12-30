@@ -130,6 +130,11 @@ var roster_panel: GridContainer
 var roster_rows: Array[Dictionary] = []
 var results_panel: VBoxContainer
 var mobile_battle := false
+var horizontal_arena := false
+var horizontal_side_panels: Array[PanelContainer] = []
+var horizontal_team_lists: Array[VBoxContainer] = []
+var horizontal_score_panel: PanelContainer
+var horizontal_close: Button
 var previous_battle_canvas := Transform2D.IDENTITY
 var mobile_results_scroll: ScrollContainer
 const BattleStats = preload("res://scripts/combat_statistics.gd")
@@ -408,7 +413,7 @@ func _unhandled_input(
 		return
 
 
-	if not combat_over and hud.visible:
+	if not combat_over and (hud.visible or horizontal_arena):
 		if mobile_battle:
 			# Use the tap event itself rather than a potentially stale mouse
 			# position and invert the visual-only camera transformation.
@@ -937,6 +942,10 @@ func end_round(
 
 
 	winner_label.visible = true
+	if horizontal_arena:
+		hud.show()
+		horizontal_close.hide()
+		ledger_panel.hide()
 
 
 	await get_tree().create_timer(
@@ -966,6 +975,11 @@ func end_match() -> void:
 	winner_label.text = "VICTORY" if match_winner == 1 else "DEFEAT"
 	winner_label.add_theme_color_override("font_color", ALLY_COLOR if match_winner == 1 else ENEMY_COLOR)
 	winner_label.show()
+	if horizontal_arena:
+		hud.show()
+		horizontal_close.hide()
+		for panel in horizontal_side_panels:
+			panel.hide()
 	roster_panel.hide()
 	hud_content.get_node("TeamHeadings").hide()
 	ledger_panel.hide()
@@ -1038,6 +1052,9 @@ func _show_match_results() -> void:
 
 func create_battle_ui() -> void:
 	mobile_battle = preload("res://scripts/web_viewport.gd").use_short_layout("--mobile-battle-test") and not has_signal("round_finished")
+	# Opt-in review only. Neither desktop nor production mobile changes.
+	horizontal_arena = mobile_battle and OS.is_debug_build() and "--horizontal-arena-review" in OS.get_cmdline_user_args()
+	set_meta("horizontal_arena", horizontal_arena)
 	hud = PanelContainer.new()
 	hud.name = "BattleHUD"
 	hud.z_index = 25
@@ -1120,15 +1137,96 @@ func create_battle_ui() -> void:
 
 	# Private PvP has its own host/guest roster, score and result UI.
 	hud.visible = not has_signal("round_finished")
+	if horizontal_arena:
+		_create_horizontal_rosters(hud.get_parent())
+		hud.hide()
 	get_viewport().size_changed.connect(_layout_battle_hud)
 	_layout_battle_hud()
 
+
+func _horizontal_panel(parent: Node) -> PanelContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#171e2bf5")
+	style.border_color = Color("#b18448")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(9)
+	style.content_margin_left = 12.0
+	style.content_margin_right = 12.0
+	style.content_margin_top = 10.0
+	style.content_margin_bottom = 10.0
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+	return panel
+
+func _create_horizontal_rosters(layer: Node) -> void:
+	# Keep the existing ledger/results panel as an inspection overlay. HP
+	# stays on two independent side panels, never above the units.
+	hud_content.get_node("TeamHeadings").hide()
+	roster_panel.hide()
+	for team in [1, 2]:
+		var panel := _horizontal_panel(layer)
+		panel.name = "HorizontalAllies" if team == 1 else "HorizontalOpponent"
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 8)
+		panel.add_child(column)
+		var heading := Label.new()
+		heading.text = "ALLIES" if team == 1 else "OPPONENT"
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		heading.add_theme_font_size_override("font_size", 25)
+		heading.add_theme_color_override("font_color", ALLY_COLOR if team == 1 else ENEMY_COLOR)
+		column.add_child(heading)
+		horizontal_side_panels.append(panel)
+		horizontal_team_lists.append(column)
+	horizontal_score_panel = _horizontal_panel(layer)
+	horizontal_score_panel.name = "HorizontalRoundScore"
+	score_label.reparent(horizontal_score_panel, false)
+	score_label.add_theme_font_size_override("font_size", 28)
+	horizontal_close = Button.new()
+	horizontal_close.text = "RETURN TO BATTLE"
+	horizontal_close.custom_minimum_size.y = 100
+	horizontal_close.add_theme_font_size_override("font_size", 28)
+	hud_content.add_child(horizontal_close)
+	hud_content.move_child(horizontal_close, 0)
+	horizontal_close.pressed.connect(func():
+		hud.hide()
+		selected_battle_character = null
+		selected_character_was_defeated = false
+		var board = get_node_or_null("HexBattlefield")
+		if is_instance_valid(board):
+			board.inspect_unit(null)
+	)
+	# Place this overlay above both side panels, but let normal battle taps
+	# through while it is hidden.
+	hud.get_parent().move_child(hud, -1)
+
+func _horizontal_layout(safe: Rect2) -> void:
+	# Rotate the existing calibrated arena texture and 32 world cells.
+	# Crop outer decorative edges to free screen area; actual hex rectangle
+	# and expected character envelope still fit. No world coords are changed.
+	var side := maxf(225.0, safe.size.x * 0.135)
+	var board_width := safe.size.x - side * 2.0 - 16.0
+	var zoom := minf(board_width / 560.0, (safe.size.y - 100.0) / 340.0)
+	var basis := Transform2D(Vector2(0, zoom), Vector2(-zoom, 0), Vector2.ZERO)
+	basis.origin = safe.get_center() + Vector2(0, 24) - basis.basis_xform(Vector2(430, 355))
+	get_viewport().canvas_transform = basis
+	for i in range(2):
+		var panel := horizontal_side_panels[i]
+		panel.position = safe.position + Vector2(4 if i == 0 else safe.size.x - side + 4, 8)
+		panel.size = Vector2(side - 8, safe.size.y - 16)
+	horizontal_score_panel.position = safe.position + Vector2(side + 8, 6)
+	horizontal_score_panel.size = Vector2(board_width, 74)
+	hud.position = safe.position + Vector2(side + 8, 90)
+	hud.size = Vector2(board_width, safe.size.y - 100)
 
 func _layout_battle_hud() -> void:
 	var viewport_size := get_viewport_rect().size
 	if mobile_battle:
 		var safe_rect := preload("res://scripts/web_viewport.gd").safe_viewport_rect(get_viewport_rect())
 		viewport_size = safe_rect.size
+		if horizontal_arena:
+			_horizontal_layout(safe_rect)
+			return
 		var board_width := viewport_size.x * 0.45
 		# Crop decorative ceiling and footer rather than stretching the art.
 		# Retain the outer arena tiles and the full expected sprite envelope.
@@ -1152,13 +1250,16 @@ func _add_roster_entry(unit: Node) -> void:
 	button.text = unit.get_character_name()
 	var entry := {"unit": weakref(unit), "name": unit.get_character_name(), "team": unit.team_id, "button": button}
 	roster_rows.append(entry)
-	roster_panel.add_child(button)
-	# Units spawn as a player block and an opponent block; interleave their columns.
-	var team_index: int = 0
-	for row in roster_rows:
-		if row["team"] == unit.team_id:
-			team_index += 1
-	roster_panel.move_child(button, mini(roster_panel.get_child_count() - 1, (team_index - 1) * 2 + unit.team_id - 1))
+	if horizontal_arena:
+		horizontal_team_lists[unit.team_id - 1].add_child(button)
+	else:
+		roster_panel.add_child(button)
+		# Units spawn as a player block and an opponent block; interleave their columns.
+		var team_index: int = 0
+		for row in roster_rows:
+			if row["team"] == unit.team_id:
+				team_index += 1
+		roster_panel.move_child(button, mini(roster_panel.get_child_count() - 1, (team_index - 1) * 2 + unit.team_id - 1))
 	button.pressed.connect(func():
 		var character = entry["unit"].get_ref()
 		if is_instance_valid(character) and character.is_alive and not combat_over:
@@ -1185,6 +1286,9 @@ func _select_battle_unit(unit: Node) -> void:
 	if is_instance_valid(board):
 		board.inspect_unit(unit)
 	ledger_panel.show()
+	if horizontal_arena:
+		hud.show()
+		horizontal_close.show()
 	update_battle_ledger()
 	if mobile_battle:
 		_layout_battle_hud.call_deferred()
@@ -1888,4 +1992,7 @@ func get_live_effect_text(
 
 func update_score_label() -> void:
 
-	score_label.text = "ROUND %d  ·  FIRST TO %d\nPLAYER  %d  —  %d  OPPONENT" % [GameState.current_round, GameState.wins_needed, GameState.player_round_wins, GameState.enemy_round_wins]
+	if horizontal_arena:
+		score_label.text = "ROUND %d · FIRST TO %d · %d — %d" % [GameState.current_round, GameState.wins_needed, GameState.player_round_wins, GameState.enemy_round_wins]
+	else:
+		score_label.text = "ROUND %d  ·  FIRST TO %d\nPLAYER  %d  —  %d  OPPONENT" % [GameState.current_round, GameState.wins_needed, GameState.player_round_wins, GameState.enemy_round_wins]
