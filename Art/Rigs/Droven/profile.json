@@ -1,0 +1,106 @@
+{
+  "name": "Droven",
+  "origin": [
+    233.5,
+    279
+  ],
+  "height": 558,
+  "parts": {
+    "left_gauntlet": {
+      "pivot": [
+        177,
+        140
+      ],
+      "offset": [
+        -177,
+        -113
+      ],
+      "parent": "core",
+      "z": 4
+    },
+    "right_gauntlet": {
+      "pivot": [
+        334,
+        153
+      ],
+      "offset": [
+        -19,
+        -87
+      ],
+      "parent": "core",
+      "z": 5
+    },
+    "head": {
+      "pivot": [
+        280,
+        87
+      ],
+      "offset": [
+        -79,
+        -87
+      ],
+      "parent": "core",
+      "z": 6
+    },
+    "back_lower": {
+      "pivot": [
+        173,
+        375
+      ],
+      "offset": [
+        -87,
+        -37
+      ],
+      "parent": "back_upper",
+      "z": 1
+    },
+    "front_lower": {
+      "pivot": [
+        340,
+        378
+      ],
+      "offset": [
+        -45,
+        -40
+      ],
+      "parent": "front_upper",
+      "z": 3
+    },
+    "back_upper": {
+      "pivot": [
+        220,
+        280
+      ],
+      "offset": [
+        -69,
+        -17
+      ],
+      "parent": "core",
+      "z": 1
+    },
+    "front_upper": {
+      "pivot": [
+        312,
+        278
+      ],
+      "offset": [
+        -30,
+        -22
+      ],
+      "parent": "core",
+      "z": 3
+    },
+    "core": {
+      "pivot": [
+        260,
+        255
+      ],
+      "offset": [
+        -260,
+        -255
+      ],
+      "parent": "",
+      "z": 2
+    }
+  }
+}

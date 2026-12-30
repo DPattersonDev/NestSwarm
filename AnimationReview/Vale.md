@@ -4,7 +4,7 @@ Long-lived branch `atlas/animation-vale`. Review only; original gameplay data an
 
 | Character | Work |
 |---|---|
-| Droven | Pending grounded chop rig |
+| Droven | Fourth articulated review: alternating rigid gauntlet chop, Territorial Guard and Dominant Territory cues |
 | Kaelor | Pending dual-blade rig |
 | Nyxis | Pending rigid rifle/aim rig |
 | Syrra | Third articulated review: rigid mantis weapon, rapid grounded recovery, actual Ambush/Apex cues |
@@ -45,3 +45,13 @@ Syrra uses eight exclusive source-portrait layers from the original art at 373×
 - Veltrix: reassign four residual core alpha islands to existing rigid crossbow, front thigh and coat (no source art replacement). Rest recompose changes only five of 89,310 nontransparent RGBA pixels; sampled neutral-background headless transform reconstruction no longer shows prior stray thigh sliver. Existing IK check passed (10,203 +221 samples, same numerical error bounds), prior actual 4v4 candidate/baseline traces repeated identical at 100/75, winner2 529/761 frames. This does not prove confirmed ranged release on current base: shared runtime only confirms the melee branch. Aster is evaluating that minimal independent shared fix; do not duplicate on Vale. Re-check Veltrix after shared integration.
 - No GPU clip, no claim of dynamic-facing exact stance planting or physical FPS, no main merge. Next: Nyxis rigid aim/rifle or Droven grounded chop, then refine Syrra seams and Nyzara chain.
 
+
+
+## Session 4 — Droven
+
+New eight-part cutout directly from the original 467×560 armoured portrait, with reproducible `AnimationReview/vale_droven_cut.py`. Rest alpha and visible RGB reconstruct exactly. Both huge gauntlet/arm silhouettes are individual rigid pieces; alternate leading left/right heavy chop based on the existing attack count, braced supporting arm, compact grounded weight shift, shorter 0.26s cosmetic stride. Read-only actual Territorial Guard cooldown start triggers brief outward blade flare, and the real Dominant Territory one-shot flag triggers a longer two-blade brace. No shared controller or combat logic modifications. An isolated neutral-background reconstruction of actual headless transforms at seven sampled poses showed the revised pixel ownership removed the earlier detached toe fragment; source-view shoulder/elbow and behind-skirt seams remain subject to actual GPU and mobile visual QA.
+
+- `godot --headless --path . --script res://tests/vale_droven_ik_smoke.gd` — 8,403 stride samples at 40/63/90 world px/s +221 attack, solved toe error max .000126 source px, adjacent constant-speed plant slip .000489, zero reach clamps, both rigid gauntlet span error .000061 source px.
+- `godot --headless --fixed-fps 60 --path . --script res://tests/vale_droven_runtime_smoke.gd -- 100 baseline regular`; repeat candidate/75 and territory. All eight actual 4v4 runs pass. Full per-frame HP, shields, attack counts, alive status, targets, position, velocity, actual guard activation count and special flag traces byte-identical baseline/candidate. Regular winner2 876/1161 frames; legitimate Dominant Territory-upgraded trial winner2 876/1167 frames. Candidate visibly walked and both left/right confirmed chop releases occurred at both speeds; one actual guard activation and visual cue observed, actual Territory flag and brace observed in upgraded matches.
+- During exploratory testing a single 75% cooldown-ready boolean differed at exact expiry frame 542, despite identical HP/targets/positions/velocity/outcome. Combat timestamps initialize to system ticks, so equality at decimal boundary can differ. The final rig detects new actual cooldown deadline (read-only, never adjusts it), and final traces compare the actual activation count rather than the raw readiness sample. No gameplay drift claim beyond tested scenarios.
+- Next: Nyxis rigid rifle or Kaelor dual blade, further seam/limb and device QA. Keep active branch cumulative, review only; no main merge.
