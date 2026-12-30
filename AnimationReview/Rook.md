@@ -4,7 +4,7 @@ Dedicated cumulative review branch: atlas/animation-rook. No gameplay edits.
 - [ ] Aurelia
 - [x] Brontis: first original cutout shield-bash and planted stance/stride review. Fine art seam/GUI review still pending.
 - [x] Ignivar: source-derived cannon recoil, weighted planted gait, upgraded release cue; rendered seam/device QA pending.
-- [ ] Kharvos
+- [x] Kharvos: rigid two-handed hammer sweep, grounded stride, actual Seismic Breaker cue; rendered seam/device QA pending.
 - [ ] Virex
 - [ ] Karnyx
 - [ ] Myraxa
@@ -24,5 +24,9 @@ Original source portrait partitioned into overlapping cannon + body + four leg l
 - Actual upgraded Siege Cannon fixture uses existing database upgrade and seeds starting attack count 9 in both runs: stronger recoil seen on actual tenth release in candidate. Paired traces byte-identical 100% winner 2/600 frames SHA256 7c6c7a1119db0a59aacd230e40f671dfdb74c998881684cebcc64e5040b4a1a0 and 75% winner 2/790 frames SHA256 b72060222f421300a8d561b1d9f10e274e25c69ae80a47a3bee016958d1e6dce. This is a controlled special fixture, not a natural ten-attack playthrough.
 - Inspected enlarged reconstruction from actual headless transforms: no detached lower armor strips after revised layer partition; still visible overlap/seams at some thigh joints; not a Godot graphical capture, not finished quality. Native phone performance and variable speed/transition visual QA remain pending. Existing atlas fallback maintained. Next: Kharvos.
 
-## Kharvos work in progress
-Source-derived rigid upper body/hammer and both grips, weighted slam and planted boot geometry; actual Groundbreaker counter and Seismic Breaker cooldown observed for stronger visual cue, never gameplay. Revised cloth-preserving cutout requires exact final geometry and paired real 4v4 smoke checks. No main merge or install.
+## Kharvos third review batch
+Original hammer/upper body and both grips remain one rigid assembly through weighted sweep; hip/legs and central skirt separated from original art. Stronger groundbreaker/seismic motions observe the actual activation counter/cooldown change after release; no predicted proc, no extra gameplay. No shared code changes in this batch.
+- Exact Godot 4.8 import exit 0. 221 attack and 10,800 locomotion samples at 35/65/75px/s and .25/.5/1.0 blend: max actual transformed boot error .00011003 source px; hammer grip-space point-distance error .00006104 source px; zero reach clamps, no early slam and no false special.
+- Actual 4v4 walk, attack and release observed; Kharvos-only rig removal baseline/candidate trace-identical 100% winner2/642 frames SHA256 e42e27a2cd6fec25814c861790eaef8571440912b4442365011f327766fee873 and 75% winner2/845 frames SHA256 843293bddbbe2e1220c9ebdf7ebdb76cffcf3c49ed1a797196ed2eecd969f0ba.
+- Upgraded actual special fixture uses existing database Seismic Breaker upgrade and seeds attack count7 and groundbreaker counter1 in both runs. Actual eighth hit starts cooldown, stronger cue seen. Paired traces identical 100% winner2/642 frames SHA256 2273dacc4cdb45d0e176f88b3c22c6f4e079f7b2c1ced1b0158fdca872dbe0e1; 75% winner2/845 frames SHA256 afcaf6f523bfda06c8c7acd5d2a53c7407980a9e269017f0da51581575ad4f16. Controlled fixture, not natural eight-attack run.
+- Headless transform-derived enlarged preview inspected and cloth repartition retained center skirt rather than moving it across knees. Grips remain intact; thigh/waist overlap still needs graphical seam review, faster direction changes and physical phone validation. No actual Godot graphical capture. Existing atlas fallback maintained. Next: Virex.
