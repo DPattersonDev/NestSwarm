@@ -30,6 +30,7 @@ var rig_weight := 0.0
 var rig_released := false
 var rig_release_pending := false
 var frame_sprite: Sprite2D
+var lazy_mavros_fallback: bool = false
 var mavros_attack_sprite: Sprite2D
 var mavros_release_confirmed: bool = false
 var mavros_release_render_pending: bool = false
@@ -79,15 +80,22 @@ func setup() -> void:
 			frame_sprite.scale = atlas_scale
 			frame_sprite.visible = false
 			pivot.add_child(frame_sprite)
-		if character.character_data.character_name == "Mavros":
+		lazy_mavros_fallback = character.character_data.character_name == "Mavros" and (OS.has_feature("web") or (OS.is_debug_build() and "--web-lazy-mavros" in OS.get_cmdline_user_args()))
+		if character.character_data.character_name == "Mavros" and not lazy_mavros_fallback:
 			_setup_mavros_attack()
 		_setup_articulated_rig()
+		# On Web the approved live rig draws Mavros' idle/walk/attack.
+		# Don't decode its large, hidden fallback sheet unless the rig failed.
+		if lazy_mavros_fallback and not is_instance_valid(articulated_rig):
+			_setup_mavros_attack()
 		player.animation_finished.connect(_on_animation_finished)
 		play_pose(&"idle")
 
 # Use the same visible 70px figure height and foot baseline as the approved
 # mini preview, relative to the existing centered portrait/walk pivot.
 func _setup_mavros_attack() -> void:
+	if is_instance_valid(mavros_attack_sprite):
+		return
 	var texture: Texture2D = load(MAVROS_ATTACK_TEXTURE)
 	if texture == null:
 		push_warning("Mavros approved attack unavailable; retaining original atlas")
@@ -155,7 +163,12 @@ func _update_articulated_rig(delta: float) -> void:
 # Called by the actual existing attack release, not a second timer.
 # Hold the authored release pose for at least the first rendered update, even
 # if a slow frame skips some in-betweens. Never add damage or extend recovery.
+func _ensure_lazy_mavros_attack_fallback() -> void:
+	if lazy_mavros_fallback and current_pose == &"attack" and not is_instance_valid(articulated_rig) and not is_instance_valid(mavros_attack_sprite):
+		_setup_mavros_attack()
+
 func confirm_attack_release() -> void:
+	_ensure_lazy_mavros_attack_fallback()
 	if _uses_articulated_rig() and action == &"attack" and character.is_alive:
 		rig_released = true
 		rig_release_pending = true
@@ -397,6 +410,7 @@ func _on_animation_finished(animation: StringName) -> void:
 
 # Two prototype atlases: real alternating legs and weapon poses, not a rotated card.
 func _update_frame_pose() -> void:
+	_ensure_lazy_mavros_attack_fallback()
 	if not is_instance_valid(frame_sprite):
 		return
 	var use_frames: bool = current_pose in [&"walk", &"attack"]
