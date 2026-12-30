@@ -26,6 +26,7 @@ AccountService="*res://scripts/account_service.gd"
 
 [display]
 
+window/handheld/orientation=4
 window/size/viewport_height=760
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
