@@ -7,12 +7,12 @@ Long-lived branch `atlas/animation-vale`. Review only; original gameplay data an
 | Droven | Pending grounded chop rig |
 | Kaelor | Pending dual-blade rig |
 | Nyxis | Pending rigid rifle/aim rig |
-| Syrra | Pending rigid blade reconstruction (earlier warped-blade study rejected) |
+| Syrra | Third articulated review: rigid mantis weapon, rapid grounded recovery, actual Ambush/Apex cues |
 | Velkara | Pending crescent caster rig |
 | Mordrax | Pending heavy punch rig |
 | Scyrix | Pending cleaver rig |
 | Nyzara | Second articulated review: fast low coil, rigid claw cut and raised front boot |
-| Veltrix | First articulated review candidate: rigid crossbow and solved stance |
+| Veltrix | First articulated review, third-session residual alpha reassignment, rigid crossbow and solved stance |
 | Thesira | Pending injector rig |
 
 ## Session 1 — Veltrix
@@ -33,4 +33,15 @@ Refined original preliminary segmented layers rather than replacing the characte
 
 - `godot --headless --path . --script res://tests/vale_nyzara_ik_smoke.gd` passed 8,403 stride samples at 64/105/125 world px/s, 221 attack samples; solved toe error .000063 source px, stance slip .000252, no reach clamp, rigid claw span .000046.
 - `godot --headless --fixed-fps 60 --path . --script res://tests/vale_nyzara_runtime_smoke.gd -- 100 baseline walk`, repeat candidate, 75, and attack trial. Two separate real battles exercise visible walk (before being defeated) and visible attack (after an assassin dash). Candidate/baseline trace samples exactly equal, walk trial winner2 474/634 frames, attack trial winner1 662/889. Baseline removes Nyzara only; Veltrix and Mavros remain enabled.
-- Dynamic direction changes, alpha seam playback, and physical mobile FPS still need visual/device QA. Next Syrra original rigid blade, then remaining Anttalope/Scolyra roster.
+- Dynamic direction changes, alpha seam playback, and physical mobile FPS still need visual/device QA. Then Syrra original rigid blade and remaining Anttalope/Scolyra roster.
+
+
+## Session 3 — Syrra + Veltrix seam polish
+
+Syrra uses eight exclusive source-portrait layers from the original art at 373×560; generator `AnimationReview/vale_syrra_cut.py` preserves exactly the rest alpha and visible RGB on recomposition. The entire large mantis blade/forearm uses a rigid joint, not a mesh warp. Unique low coil, rising body weight shift, high lifted front boot during the real released slash, and quick 0.19s stride (not simulation speed). Read-only actual Ambush Leap pending-hit flag holds a compact blade stance; actual Apex Pounce used flag triggers one short visual blade/claw flourish, without extra damage, movement, flags, timing or common controller changes. Fresh headless transform inspection used existing layers on a neutral background; silhouette and blade remain coherent at seven sampled poses, but source-view hip/shoulder seams need continued refinement, full GPU playback and phone/device verification.
+
+- `godot --headless --path . --script res://tests/vale_syrra_ik_smoke.gd` — 8,403 stride samples at 60/97/127 world px/s plus 221 attack samples passed. Solved toe max .0000864 source px, adjacent nominal constant-speed stance actual slip max .000489 source px, zero reach clamps, rigid blade span error .000092 source px.
+- `godot --headless --fixed-fps 60 --path . --script res://tests/vale_syrra_runtime_smoke.gd -- 100 baseline walk`; repeat candidate, 75; repeat with `attack` and `attack apex`. Actual 4v4, complete per-frame HP/shield/attack count/target/alive/positions/velocities/ability flags and winner traces identical across 12 runs. Walk trial winner2 513/687 frames, attack trial winner1 610/893, Apex trial (legitimate special upgrade against original backline characters) winner2 858/1130. Candidate observed visible walk, attack, confirmed release for both speeds in all trials; rush cue matched real flag in walk + Apex trial, actual Apex flag and blade cue observed in upgraded trial at both speeds. False legacy status for baseline visual rig intentionally removed.
+- Veltrix: reassign four residual core alpha islands to existing rigid crossbow, front thigh and coat (no source art replacement). Rest recompose changes only five of 89,310 nontransparent RGBA pixels; sampled neutral-background headless transform reconstruction no longer shows prior stray thigh sliver. Existing IK check passed (10,203 +221 samples, same numerical error bounds), prior actual 4v4 candidate/baseline traces repeated identical at 100/75, winner2 529/761 frames. This does not prove confirmed ranged release on current base: shared runtime only confirms the melee branch. Aster is evaluating that minimal independent shared fix; do not duplicate on Vale. Re-check Veltrix after shared integration.
+- No GPU clip, no claim of dynamic-facing exact stance planting or physical FPS, no main merge. Next: Nyxis rigid aim/rifle or Droven grounded chop, then refine Syrra seams and Nyzara chain.
+
