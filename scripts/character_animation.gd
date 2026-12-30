@@ -1,6 +1,7 @@
 extends Node
 
 const MotionProfile = preload("res://scripts/combat_motion.gd")
+const MobileWalkHeight = preload("res://scripts/mobile_walk_height.gd")
 
 # Exact approved Mavros motion sheet + timeline (reference JSON beside the PNG).
 # Load only for Mavros; keep the old atlas for his unchanged walk animation.
@@ -290,6 +291,15 @@ func brace(duration: float = 0.28) -> void:
 func _measure_walk_figure_height(atlas_path: String, atlas: Texture2D) -> float:
 	if visible_height_cache.has(atlas_path):
 		return float(visible_height_cache[atlas_path])
+	# Staged Web exports generate exact alpha-scan heights offline. Compare
+	# dimensions to guard stale metadata; ordinary/native source stays empty.
+	var precomputed: Array = MobileWalkHeight.VALUES.get(atlas_path, [])
+	if precomputed.size() == 3 and precomputed[0] == atlas.get_width() and precomputed[1] == atlas.get_height():
+		visible_height_cache[atlas_path] = float(precomputed[2])
+		return float(precomputed[2])
+	return _scan_walk_figure_height(atlas_path, atlas)
+
+func _scan_walk_figure_height(atlas_path: String, atlas: Texture2D) -> float:
 	var cell_height: int = maxi(1, atlas.get_height() / 2)
 	var cell_width: int = maxi(1, atlas.get_width() / 4)
 	var result: float = float(cell_height)

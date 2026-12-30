@@ -4,6 +4,7 @@ Usage: python WebReview/stage_mobile_preview.py --source . --destination /tmp/un
 Requires Pillow; import/export the staged copy with official matching Godot templates.
 """
 import argparse
+import json
 import shutil
 from pathlib import Path
 from PIL import Image
@@ -36,3 +37,20 @@ for p in sorted(root.rglob('*')):
   print(rel,(w,h),'->',(nw,nh),flush=True)
 f=root/'project.godot';s=f.read_text();s=s.replace('[display]\n','[display]\n\nwindow/dpi/allow_hidpi.web=false\n',1);f.write_text(s)
 print(f'Optimized {count} images: source bytes {before} -> {after}, decoded texels {pix_before} -> {pix_after}',flush=True)
+
+# Match the original Godot walk atlas scan exactly: four first-row frames,
+# every second pixel, alpha threshold 0.80. Godot Color's channels are
+# float32, so 204/255 rounds slightly above 0.80; compare actual imported
+# metrics with tests/mobile_walk_height_smoke.gd before packaging.
+values={}
+for p in sorted((root/'Art/Animations').glob('*/*.png')):
+    with Image.open(p) as image:
+        rgba=image.convert('RGBA')
+        w,h=rgba.size; cw=max(1,w//4); ch=max(1,h//2)
+        pixels=rgba.load(); heights=[]
+        for frame in range(4):
+            rows=[y for y in range(0,ch,2) if any(pixels[x,y][3]>=204 for x in range(frame*cw,min((frame+1)*cw,w),2))]
+            if rows: heights.append(rows[-1]-rows[0]+1)
+        values['res://'+p.relative_to(root).as_posix()]=[w,h,max(1,max(heights,default=ch))]
+(root/'scripts/mobile_walk_height.gd').write_text('extends RefCounted\n# Generated in staged copy only, from exact post-resize alpha bounds.\nconst VALUES: Dictionary = '+json.dumps(values,indent=2)+'\n')
+print(f'Computed {len(values)} offline walk atlas bounds',flush=True)
