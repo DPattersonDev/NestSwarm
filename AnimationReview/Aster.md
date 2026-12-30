@@ -5,8 +5,8 @@ Single persistent review branch: atlas/animation-aster. Main and approved sprite
 | Faction | Character | Status / next pass |
 |---|---|---|
 | Vesper | Veyra | Recovered weighted spear and planted stride from f3841cf; seam/feather and changing cadence remain |
-| Vesper | Melora | Prior cutout study exists; refine staff/arm joints and weight shifting |
-| Vesper | Tharos | Prior cutout study exists; hook attack articulation and planted stance |
+| Vesper | Melora | Second batch: attached staff, forward cast, planted stride, torso clipping; seam/real renderer review pending |
+| Vesper | Tharos | Second batch: twin hook sweep, planted stride, torso clipping; seam/real renderer review pending |
 | Vesper | Aurex | Original atlas only; inspect body/weapon before authoring |
 | Vesper | Zekrin | Original atlas only; inspect body/weapon before authoring |
 | Lepidra | Mavros | Approved V3 remains unchanged; further polish after unrigged roster |
@@ -19,3 +19,13 @@ Recovered Veyra and reduced Solvyr only; no unrelated changes from older branche
 
 ## First batch verified — December 30
 Godot 4.8 import no script errors. Veyra leg-fit exits once both legs are already reachable, instead of unconditional 12 passes. 4803 samples max planted slip 0.0001024 source px, intended foot error 0.0000629, reach clamp 0. Attack rear/lead errors .0000464/.0000381, spear forward 84.3475 source px. Both candidate rigs visible walking and attacking in live headless combat; Veyra release observed, 56px battle height. Combined baseline/candidate TRACE/RESULT byte-identical 100% 609 frames and 75% 789 frames, team 2 winner. No rendered GPU or physical mobile verification this session. Next: Melora cutout refinement, then Tharos, then first unrigged Aurex. Keep working independent of approval; no main merge.
+
+
+## Second batch — December 30 afternoon
+Melora and Tharos build on the original cutout study (72c64b8), not substituted art. Melora's staff is parented to the carrying arm, and the other arm extends for the existing ranged launch. Tharos retracts then sweeps both hooks with a lead step. Existing specials, damage, projectile wait, and hit/death fallback remain unchanged. Body-only shaders clip leftover disconnected idle outlines/hooks without editing source PNGs; an analytical reconstruction of actual node transforms showed fewer ghost fragments, but real Godot rendering, GPU mask compilation/performance and remaining seams are not verified.
+
+- Both rigs: 4,803 stride samples (48, 70, 96 px/s) plus 221 attack samples each. Worst planted slip .0001304 source px; endpoint error Melora .0000596/Tharos .0000519; attack foot error .0000767/.0000496; staff/hook pivot error zero; forward hand movement 60.80/84.76 source px. This is geometry, not render quality.
+- Shared release fix: the old melee-only confirmation left ranged articulated rigs at .069 forever. Move the exact confirmation immediately after the existing .07 wait/validity guard, before projectile/melee dispatch. No new timer, callback, damage, or stats; separate commit for clean integration. Verified actual Melora/Tharos both walk, attack and release; prior-release baseline vs new candidate traces match byte-for-byte at 100% (530 frames) and 75% (715 frames), same winner 2.
+- Prior cumulative Veyra/Solvyr 100% 609 and 75% 789 frames traces unchanged, observed walking/attacking, Veyra release. Approved Mavros articulated smoke PASS. Fresh import finished; earlier cloud disconnected so rebuilt and retested exact working source. Headless renderer cannot verify actual shader visuals/FPS.
+- Reproduce: `godot --headless -s tests/aster_vesper_pose_smoke.gd`; `godot --headless --fixed-fps 60 -s tests/aster_vesper_runtime_smoke.gd -- 100 baseline` vs candidate; repeat 75. Earlier comparison additionally restored previous-release scripts/character.gd in baseline then restored candidate before tests.
+- Next: Aurex original atlas and distinct motion, then Zekrin/Lunara; revisit Melora/Tharos visual seams at actual rendered battle scale. Keep moving; no main merge.
