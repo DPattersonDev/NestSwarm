@@ -1614,10 +1614,12 @@ func attack_target() -> void:
 	await get_tree().create_timer(0.07).timeout
 	if not is_alive or not is_physics_processing() or not is_instance_valid(attacked_target) or not attacked_target.is_alive:
 		return
+	# Both melee and ranged rigs release at the existing real FX launch.
+	# The projectile arrival wait and damage logic below remain unchanged.
+	character_animation.confirm_attack_release()
 	if character_data.class_role in ["Marksman", "Support"]:
 		await CombatFX.projectile(self, attacked_target, 1.55 if empowered_shot else 1.0)
 	else:
-		character_animation.confirm_attack_release()
 		CombatFX.melee(self, attacked_target)
 	if not is_alive or not is_physics_processing() or not is_instance_valid(attacked_target) or not attacked_target.is_alive:
 		return
