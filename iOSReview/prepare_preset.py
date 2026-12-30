@@ -25,12 +25,20 @@ application/short_version="0.1.0"
 application/version="{build}"
 application/targeted_device_family=0
 application/export_project_only=true
+application/export_method_debug=1
+application/code_sign_identity_debug=""
+application/code_sign_identity_release=""
 application/delete_old_export_files_unconditionally=false
 icons/icon_1024x1024="res://iOSReview/generated-icon.png"
 icons/app_store_1024x1024="res://iOSReview/generated-icon.png"
 """
 
-def render(existing, team, bundle, build):
+def render(existing, team, bundle, build, unsigned_local_only=False):
+    if unsigned_local_only:
+        # Non-identity project-generation markers, never provisioning values.
+        team, bundle = "UNSIGNABLE", "invalid.nestswarm.personaltest"
+    elif team == "UNSIGNABLE" or bundle.startswith("invalid."):
+        raise ValueError("Synthetic identifiers are restricted to --unsigned-local-only.")
     if not re.fullmatch(r"[A-Z0-9]{10}", team):
         raise ValueError("Set the actual Apple Team ID (10 uppercase letters/digits).")
     if not re.fullmatch(r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", bundle):
@@ -46,6 +54,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--disposable-project", type=Path, required=True)
     parser.add_argument("--build", required=True)
+    parser.add_argument("--unsigned-local-only", action="store_true", help="Use synthetic markers; generate project only, no Apple account/signing")
     args = parser.parse_args()
     root = args.disposable_project.resolve()
     project = (root / "project.godot").read_text()
@@ -63,11 +72,13 @@ def main():
         raise SystemExit("Generated icon must be a 1024x1024 RGB PNG without alpha")
     path = root / "export_presets.cfg"
     try:
-        output = render(path.read_text(), os.environ.get("APPLE_TEAM_ID", ""), os.environ.get("APPLE_BUNDLE_ID", ""), args.build)
+        output = render(path.read_text(), os.environ.get("APPLE_TEAM_ID", ""), os.environ.get("APPLE_BUNDLE_ID", ""), args.build, args.unsigned_local_only)
     except ValueError as err:
         raise SystemExit(str(err)) from None
     path.write_text(output)
     print("Prepared iOS project-only export preset; no signing or distribution.")
+    if args.unsigned_local_only:
+        print("Synthetic identifiers are NOT valid Apple provisioning credentials; compile only with CODE_SIGNING_ALLOWED=NO.")
 
 if __name__ == "__main__":
     main()

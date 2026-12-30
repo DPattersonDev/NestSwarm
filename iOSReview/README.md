@@ -12,7 +12,7 @@ Snapshot based on approved main 1faa2266a9afadec480234c6a9f7ce74f7f94c18. This b
 
 Use a clean disposable checkout of this reviewed commit, not the development checkout. On a Mac or approved macOS CI job, install the **official Godot 4.8 stable** macOS editor and matching iOS export template from the official release (verify matching versions and release checksums). Keep downloads outside the project; install official templates via Godot's Manage Export Templates (or place extracted templates in the version-specific Godot export_templates directory). Run `xcodebuild -version`, `xcode-select -p`, and `xcrun --sdk iphoneos --show-sdk-path`. Select a current Xcode meeting Apple's SDK requirements. Do not run CI yet.
 
-The Godot iOS exporter needs a valid real Apple Team ID and Bundle ID even for generating project files. Do not invent them. Set the actual authorized values in the build environment as `APPLE_TEAM_ID` and `APPLE_BUNDLE_ID` (never in source or public logs). Export credentials and private keys must never appear in the repository. This script does not need or handle signing keys.
+For official signing/Apple distribution use a real Apple Team ID and Bundle ID. For the separate credential-free personal sideloading experiment, see FREE_PERSONAL_TEST.md; synthetic identifiers must never be used in Apple provisioning or submissions. Set the actual authorized values in the build environment as `APPLE_TEAM_ID` and `APPLE_BUNDLE_ID` (never in source or public logs). Export credentials and private keys must never appear in the repository. This script does not need or handle signing keys.
 
 In the disposable checkout root:
 ```sh
@@ -25,7 +25,7 @@ python3 iOSReview/prepare_preset.py --disposable-project . --build 1
 "$GODOT" --headless --editor --import --quit
 # Fresh output OUTSIDE the checkout; no previous generated project is deleted.
 OUT="$(mktemp -d)"
-"$GODOT" --headless --export-debug "NestSwarm iOS Compile Review" "$OUT/NestSwarm.ipa"
+"$GODOT" --headless --export-debug "NestSwarm iOS Compile Review" "$OUT/NestSwarm.xcodeproj"
 test -d "$OUT/NestSwarm.xcodeproj"
 xcodebuild -list -project "$OUT/NestSwarm.xcodeproj"
 # Confirm the target/scheme shown by -list; replace NestSwarm below if necessary.
@@ -33,7 +33,7 @@ xcodebuild -project "$OUT/NestSwarm.xcodeproj" -scheme NestSwarm \
   -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' \
   -derivedDataPath "$OUT/DerivedData" CODE_SIGNING_ALLOWED=NO build
 ```
-The .ipa suffix selects the iOS exporter; the project-only option deliberately skips archive/IPA generation. **An unsigned successful compile cannot be installed on an iPhone.** The actual export and Xcode compile remain unverified until a real macOS run. If export options differ, inspect the official 4.8 editor's iOS preset and deliberately adjust; never remove signing guards to force a successful result. Do not expose output from a public workflow.
+Godot 4.8 project-only export selects the .xcodeproj extension; it deliberately skips archive/IPA generation. **An unsigned successful compile cannot be installed on an iPhone.** The actual export and Xcode compile remain unverified until a real macOS run. If export options differ, inspect the official 4.8 editor's iOS preset and deliberately adjust; never remove signing guards to force a successful result. Do not expose output from a public workflow.
 
 ## Next approvals and native test gates
 
