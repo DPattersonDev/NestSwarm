@@ -1,0 +1,70 @@
+{
+  "name": "Virex",
+  "origin": [
+    190,
+    480
+  ],
+  "height": 480,
+  "parts": {
+    "scythe": {
+      "pivot": [
+        168,
+        111
+      ],
+      "offset": [
+        -164,
+        -98
+      ],
+      "parent": "core",
+      "z": 5
+    },
+    "guard": {
+      "pivot": [
+        258,
+        128
+      ],
+      "offset": [
+        -15,
+        -41
+      ],
+      "parent": "core",
+      "z": 4
+    },
+    "tucked": {
+      "pivot": [
+        226,
+        230
+      ],
+      "offset": [
+        -17,
+        -28
+      ],
+      "parent": "core",
+      "z": 1
+    },
+    "extended": {
+      "pivot": [
+        196,
+        253
+      ],
+      "offset": [
+        -91,
+        -12
+      ],
+      "parent": "core",
+      "z": 3
+    },
+    "core": {
+      "pivot": [
+        203,
+        210
+      ],
+      "offset": [
+        -199,
+        -199
+      ],
+      "parent": "",
+      "z": 2
+    }
+  }
+}
