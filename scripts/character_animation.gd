@@ -116,18 +116,33 @@ func _setup_articulated_rig() -> void:
 	var script: Script = load(path)
 	if script == null or not script.can_instantiate():
 		return
-	var candidate: Node2D = script.new()
+	var candidate: Node2D
+	# Veyra editor-skeleton proof: explicit opt-in only, original driver fallback.
+	if character.character_data.character_name == "Veyra" and OS.get_cmdline_user_args().has("--veyra-native-skeleton"):
+		var native_scene: PackedScene = load("res://Art/Rigs/Veyra/Native/native_veyra.tscn")
+		if native_scene != null:
+			candidate = native_scene.instantiate()
+	if candidate != null and (not candidate.has_method("pose") or not candidate.has_method("locomotion_pose")):
+		candidate.free()
+		candidate = null
+	if candidate == null:
+		candidate = script.new()
 	if not candidate.has_method("pose") or not candidate.has_method("locomotion_pose"):
 		candidate.free()
 		return
 	candidate.name = "ArticulatedRig"
 	pivot.add_child(candidate)
+	if candidate.has_method("is_native_veyra_ready") and not candidate.is_native_veyra_ready():
+		candidate.free()
+		candidate = script.new()
+		candidate.name = "ArticulatedRig"
+		pivot.add_child(candidate)
 	if candidate.has_method("configure_for_battle"):
 		candidate.configure_for_battle()
 	articulated_rig = candidate
 
 func _uses_articulated_rig() -> bool:
-	return is_instance_valid(articulated_rig) and current_pose in [&"idle", &"walk", &"attack"]
+	return is_instance_valid(articulated_rig) and (current_pose in [&"idle", &"walk", &"attack"] or (current_pose == &"hit" and articulated_rig.has_method("reaction_pose")))
 
 func _update_articulated_rig(delta: float) -> void:
 	if not is_instance_valid(articulated_rig):
@@ -140,7 +155,9 @@ func _update_articulated_rig(delta: float) -> void:
 	if is_instance_valid(mavros_attack_sprite):
 		mavros_attack_sprite.visible = false
 	sprite.visible = false
-	if current_pose == &"attack":
+	if current_pose == &"hit" and articulated_rig.has_method("reaction_pose"):
+		articulated_rig.reaction_pose(pose_time)
+	elif current_pose == &"attack":
 		var elapsed := minf(pose_time,0.069) if not rig_released else pose_time
 		if rig_release_pending:
 			elapsed = 0.07
@@ -155,6 +172,8 @@ func _update_articulated_rig(delta: float) -> void:
 			articulated_rig.locomotion_pose(rig_run_clock,character.velocity.length(),rig_weight,rig_clock)
 		else:
 			articulated_rig.pose(0.0,rig_clock,false)
+		if active_brace > 0.0 and articulated_rig.has_method("apply_block"):
+			articulated_rig.apply_block(0.28 - clampf(active_brace,0.0,0.28))
 
 # Called by the actual existing attack release, not a second timer.
 # Hold the authored release pose for at least the first rendered update, even
