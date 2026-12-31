@@ -445,6 +445,7 @@ func populate_avatar_grid(characters: Array, can_drag: bool) -> void:
 		var avatar = AvatarSceneScript.new()
 		avatar.setup(characters[i], i)
 		avatar.selected.connect(_on_avatar_selected)
+		avatar.tapped.connect(_on_avatar_tapped)
 		avatar_grid.add_child(avatar)
 		avatar.position = Vector2([48.0, 319.0, 566.0, 826.0][i], 170)
 		avatar.size = Vector2(239, 367)
@@ -455,13 +456,13 @@ func populate_avatar_grid(characters: Array, can_drag: bool) -> void:
 func show_sacrifice_choices() -> void:
 	_close_phone_inspector()
 	replacement_stage = false
-	instruction_label.hide()
-	instruction_bg.hide()
+	instruction_label.show()
+	instruction_bg.show()
 	offered_portrait.hide()
 	recruit_caption_bg.hide()
 	populate_avatar_grid(GameState.selected_team, true)
-	instruction_label.text = "Select a character to inspect their current build. Drag their full-body avatar onto the Vesper altar to offer them."
-	status_label.text = "YOUR COLONY  •  SELECT A PEDESTAL  •  DRAG TO THE CENTER"
+	instruction_label.text = "Tap a character or drag them to the altar. Review their build before confirming."
+	status_label.text = "YOUR COLONY  •  TAP OR DRAG TO OFFER"
 	altar.visible = true
 	altar.reset_drop_state()
 	confirm_button.tooltip_text = "Confirm Sacrifice"
@@ -522,8 +523,9 @@ func _on_avatar_selected(index: int) -> void:
 		confirm_button.disabled = true
 		altar.reset_drop_state()
 		offered_portrait.hide()
-		instruction_label.hide()
-		instruction_bg.hide()
+		instruction_label.text = "Tap a character or drag them to the altar. Review their build before confirming."
+		instruction_label.show()
+		instruction_bg.show()
 		for avatar in avatar_nodes:
 			avatar.portrait.show()
 	selected_sacrifice_index = index
@@ -533,12 +535,18 @@ func _on_avatar_selected(index: int) -> void:
 	_sync_phone_controls()
 
 
+func _on_avatar_tapped(index: int) -> void:
+	if not replacement_stage and not sacrifice_confirmed:
+		_on_altar_character_dropped(index)
+
+
 func _on_altar_character_dropped(index: int) -> void:
 	if sacrifice_confirmed or replacement_stage:
 		return
 	if index < 0 or index >= GameState.selected_team.size():
 		return
 	pending_sacrifice_index = index
+	altar.active_drop = true
 	selected_sacrifice_index = index
 	for i in range(avatar_nodes.size()):
 		avatar_nodes[i].set_selected(i == index)

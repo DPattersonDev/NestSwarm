@@ -63,8 +63,7 @@ func run() -> void:
 	check(details.contains("ATK  21"), "Inspection panel must include owned damage upgrades")
 	check(details.contains("Kinetic Overcharge"), "Inspection panel must list earned upgrades")
 
-	# Clicking only inspects. A sacrifice is not armed until the avatar is
-	# deliberately dropped on the altar.
+	# Programmatic selection only inspects; it is not a completed tap.
 	check(screen.confirm_button.disabled, "Inspecting a character must not enable sacrifice")
 	screen._on_altar_character_dropped(3)
 	check(not screen.confirm_button.disabled, "Dropping an avatar on altar enables confirmation")

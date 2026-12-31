@@ -2,6 +2,12 @@ extends Control
 class_name ReplacementAvatar
 
 signal selected(index: int)
+signal tapped(index: int)
+
+# Godot emits one emulated left-mouse gesture for touch (project setting).
+# Keep one gesture path so synthetic mouse + touch cannot offer twice.
+var tap_armed := false
+var press_position := Vector2.ZERO
 var character_data: CharacterData
 var character_index: int = -1
 var is_selected: bool = false
@@ -50,15 +56,30 @@ func set_selected(value: bool) -> void:
 	is_selected = value
 	name_label.add_theme_color_override("font_color", Color("#ffd273") if value else Color("#fff1dc"))
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.is_canceled():
+		tap_armed = false
+
+
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		selected.emit(character_index)
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			tap_armed = true
+			press_position = event.position
+			selected.emit(character_index)
+		else:
+			var completed := tap_armed and not event.is_canceled() and Rect2(Vector2.ZERO, size).has_point(event.position)
+			tap_armed = false
+			if completed:
+				tapped.emit(character_index)
 		accept_event()
-	elif event is InputEventScreenTouch and event.pressed:
-		selected.emit(character_index)
-		accept_event()
+	elif event is InputEventMouseMotion and tap_armed:
+		# Movement or a drag cancels the tap, even if released on this avatar.
+		if event.position.distance_to(press_position) >= 10.0:
+			tap_armed = false
 
 func _get_drag_data(_at_position: Vector2) -> Variant:
+	tap_armed = false
 	if character_data == null or not can_drag:
 		return null
 	var preview := TextureRect.new()
