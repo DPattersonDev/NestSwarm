@@ -1,0 +1,40 @@
+QA seed=301226 offers=["Kaelor", "Ignivar", "Mordrax", "Melora", "Mavros", "Vorren", "Thesira", "Noctren"]
+QA draft roster=["Mordrax", "Ignivar", "Melora", "Kaelor"] roles=["Vanguard", "Marksman", "Support", "Fighter"]
+QA round=1 player=["Mordrax", "Ignivar", "Melora", "Kaelor"] formation={ "Mordrax": (1, 0), "Ignivar": (1, 1), "Melora": (2, 1), "Kaelor": (2, 3) }
+QA AI draft detail={ "seed": 1000556087, "offer": ["Zekrin", "Scyrix", "Syrra", "Myraxa", "Velkara", "Aurex", "Solvyr", "Mavros"], "team": ["Aurex", "Scyrix", "Syrra", "Zekrin"], "available_count": 26, "evaluated_quartets": 70, "score": 194.669657252042, "best_score": 194.669657252042, "reason": "best_legal_offered_quartet", "counter_roles": { "Vanguard": 1, "Marksman": 1, "Support": 1, "Fighter": 1 }, "faction_synergies": { "Vesper": 2 }, "class_synergies": { "Assassin": 2 } }
+QA AI team=["Aurex", "Scyrix", "Syrra", "Zekrin"] formation={ "Scyrix": (2, 3), "Aurex": (1, 1), "Syrra": (0, 3), "Zekrin": (3, 3) }
+QA survivors=[["Aurex", 2, 130, 10], ["Scyrix", 2, 74, 9], ["Syrra", 2, 49, 11], ["Zekrin", 2, 1, 11]]
+QA actual round winner=2 score=0:1 frames=562
+QA recruit offer=["Vorren", "Tarsik", "Zekrin", "Tharos"] retired=Kaelor picked=Vorren
+QA AI decision={ "round": 1, "reason": "retained_after_win", "team": ["Aurex", "Scyrix", "Syrra", "Zekrin"] }
+QA AI cards=[{ "round": 1, "character": "Aurex", "offer": ["suppressing_fire", "up_armored", "golden_barrage"], "chosen": "up_armored", "available_count": 13, "between_round": true }, { "round": 1, "character": "Scyrix", "offer": ["targeting_system", "up_armored", "kinetic_overcharge"], "chosen": "kinetic_overcharge", "available_count": 13, "between_round": true }, { "round": 1, "character": "Syrra", "offer": ["rapid_chamber", "shadow_momentum", "evasive_step"], "chosen": "evasive_step", "available_count": 13, "between_round": true }, { "round": 1, "character": "Zekrin", "offer": ["shadow_momentum", "long_barrel_conversion", "serrated_edge"], "chosen": "serrated_edge", "available_count": 13, "between_round": true }]
+QA upgrade Vorren ["guardians_reach", "kinetic_overcharge", "up_armored"] pick=up_armored
+QA upgrade Vorren ["quantum_thrusters", "rapid_cycle_mechanism", "reactive_exoframe"] pick=reactive_exoframe
+QA upgrade Mordrax ["retaliation_protocol", "rapid_cycle_mechanism", "targeting_system"] pick=retaliation_protocol
+QA upgrade Ignivar ["ricochet_round", "suppressing_fire", "quantum_thrusters"] pick=ricochet_round
+QA upgrade Melora ["emergency_aid", "protective_field", "purifying_pulse"] pick=emergency_aid
+QA round=2 player=["Mordrax", "Ignivar", "Melora", "Vorren"] formation={ "Mordrax": (1, 0), "Ignivar": (1, 1), "Melora": (2, 1), "Vorren": (2, 3) }
+QA AI team=["Aurex", "Scyrix", "Syrra", "Zekrin"] formation={ "Scyrix": (2, 3), "Aurex": (1, 1), "Syrra": (0, 3), "Zekrin": (3, 3) }
+QA survivors=[["Aurex", 2, 95, 26]]
+QA actual round winner=2 score=0:2 frames=1401
+QA AI decision={ "round": 2, "reason": "retained_after_win", "team": ["Aurex", "Scyrix", "Syrra", "Zekrin"] }
+QA AI cards=[{ "round": 2, "character": "Aurex", "offer": ["rapid_cycle_mechanism", "golden_barrage", "up_armored"], "chosen": "golden_barrage", "available_count": 13, "between_round": true }, { "round": 2, "character": "Scyrix", "offer": ["targeting_system", "adrenal_surge", "rapid_cycle_mechanism"], "chosen": "targeting_system", "available_count": 13, "between_round": true }, { "round": 2, "character": "Syrra", "offer": ["targeting_system", "long_barrel_conversion", "quick_exit"], "chosen": "targeting_system", "available_count": 12, "between_round": true }, { "round": 2, "character": "Zekrin", "offer": ["quantum_thrusters", "reactive_exoframe", "shadow_momentum"], "chosen": "reactive_exoframe", "available_count": 12, "between_round": true }]
+QA upgrade Mordrax ["guardians_reach", "shield_bash", "rapid_chamber"] pick=guardians_reach
+QA upgrade Ignivar ["entrenched_position", "kinetic_overcharge", "up_armored"] pick=entrenched_position
+QA upgrade Melora ["purifying_pulse", "long_barrel_conversion", "rapid_chamber"] pick=purifying_pulse
+QA upgrade Vorren ["long_barrel_conversion", "quantum_thrusters", "targeting_system"] pick=long_barrel_conversion
+QA round=3 player=["Mordrax", "Ignivar", "Melora", "Vorren"] formation={ "Mordrax": (1, 0), "Ignivar": (1, 1), "Melora": (2, 1), "Vorren": (2, 3) }
+QA AI team=["Aurex", "Scyrix", "Syrra", "Zekrin"] formation={ "Scyrix": (2, 3), "Aurex": (1, 1), "Syrra": (0, 3), "Zekrin": (3, 3) }
+QA survivors=[["Aurex", 2, 230, 16], ["Zekrin", 2, 67, 18]]
+QA actual round winner=2 score=0:3 frames=889
+QA AI decision={ "round": 3, "reason": "retained_after_win", "team": ["Aurex", "Scyrix", "Syrra", "Zekrin"] }
+QA AI cards=[{ "round": 3, "character": "Aurex", "offer": ["long_barrel_conversion", "rapid_cycle_mechanism", "targeting_system"], "chosen": "targeting_system", "available_count": 12, "between_round": true }, { "round": 3, "character": "Scyrix", "offer": ["battle_pursuit", "kinetic_overcharge", "long_barrel_conversion"], "chosen": "kinetic_overcharge", "available_count": 12, "between_round": true }, { "round": 3, "character": "Syrra", "offer": ["apex_pounce", "kinetic_overcharge", "reactive_exoframe"], "chosen": "reactive_exoframe", "available_count": 11, "between_round": true }, { "round": 3, "character": "Zekrin", "offer": ["up_armored", "rapid_chamber", "quantum_thrusters"], "chosen": "up_armored", "available_count": 11, "between_round": true }]
+QA upgrade Mordrax ["quantum_thrusters", "rapid_chamber", "rapid_cycle_mechanism"] pick=quantum_thrusters
+QA upgrade Ignivar ["siege_cannon", "rapid_chamber", "reactive_exoframe"] pick=siege_cannon
+QA upgrade Melora ["long_barrel_conversion", "quantum_thrusters", "up_armored"] pick=long_barrel_conversion
+QA upgrade Vorren ["phantom_bulwark", "guardians_reach", "rapid_cycle_mechanism"] pick=phantom_bulwark
+QA round=4 player=["Mordrax", "Ignivar", "Melora", "Vorren"] formation={ "Mordrax": (1, 0), "Ignivar": (1, 1), "Melora": (2, 1), "Vorren": (2, 3) }
+QA AI team=["Aurex", "Scyrix", "Syrra", "Zekrin"] formation={ "Scyrix": (2, 3), "Aurex": (1, 1), "Syrra": (0, 3), "Zekrin": (3, 3) }
+QA survivors=[["Aurex", 2, 230, 11], ["Scyrix", 2, 35, 13], ["Syrra", 2, 101, 11], ["Zekrin", 2, 140, 10]]
+QA actual round winner=2 score=0:4 frames=598
+QA FINAL score=0:4 player=["Mordrax", "Ignivar", "Melora", "Vorren"] AI=["Aurex", "Scyrix", "Syrra", "Zekrin"] progress={ "level": 1, "xp": 100, "next_xp": 250, "lifetime_xp": 100, "nectar": 20, "matches": 1, "available": true } failures=0
