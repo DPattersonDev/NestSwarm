@@ -1,0 +1,94 @@
+{
+  "name": "Nyxis",
+  "origin": [
+    186.5,
+    275
+  ],
+  "height": 550,
+  "parts": {
+    "rifle": {
+      "pivot": [
+        156,
+        156
+      ],
+      "offset": [
+        -132,
+        -58
+      ],
+      "parent": "core",
+      "z": 4
+    },
+    "head": {
+      "pivot": [
+        186,
+        92
+      ],
+      "offset": [
+        -49,
+        -92
+      ],
+      "parent": "core",
+      "z": 5
+    },
+    "front_lower": {
+      "pivot": [
+        225,
+        354
+      ],
+      "offset": [
+        -36,
+        -27
+      ],
+      "parent": "front_upper",
+      "z": 3
+    },
+    "front_upper": {
+      "pivot": [
+        194,
+        258
+      ],
+      "offset": [
+        -21,
+        -29
+      ],
+      "parent": "core",
+      "z": 3
+    },
+    "back_lower": {
+      "pivot": [
+        119,
+        361
+      ],
+      "offset": [
+        -39,
+        -28
+      ],
+      "parent": "back_upper",
+      "z": 1
+    },
+    "back_upper": {
+      "pivot": [
+        143,
+        253
+      ],
+      "offset": [
+        -42,
+        -23
+      ],
+      "parent": "core",
+      "z": 1
+    },
+    "core": {
+      "pivot": [
+        167,
+        246
+      ],
+      "offset": [
+        -167,
+        -246
+      ],
+      "parent": "",
+      "z": 2
+    }
+  }
+}
