@@ -29,12 +29,28 @@ func _ready() -> void:
 	buttons.add_child(_menu_button("SETTINGS", _on_settings_button_pressed))
 
 
+# Only the browser home and Play menus use larger tap targets; desktop and
+# other screens retain their exact current layouts.
+func _mobile_web_home_or_play() -> bool:
+	var source_path: String = get_script().resource_path
+	return source_path in ["res://scripts/main_menu.gd", "res://scripts/play_menu.gd"] and preload("res://scripts/web_viewport.gd").use_short_layout("--mobile-home-test")
+
+
 func _menu_shell(heading: String) -> VBoxContainer:
+	if _mobile_web_home_or_play():
+		var mat := ColorRect.new()
+		mat.name = "MobileArtMat"
+		mat.color = Color("#18121d")
+		mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(mat)
+		mat.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var background := TextureRect.new()
 	background.name = "Background"
 	background.texture = _background_for_session()
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	# Fit the authored composition in full instead of cropping its edges to
+	# a wide phone screen. Desktop and other screens retain existing cover.
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if _mobile_web_home_or_play() else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -127,10 +143,12 @@ func _background_for_session() -> Texture2D:
 func _menu_button(text: String, action: Callable, primary: bool = false) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = BUTTON_SIZE
+	button.custom_minimum_size = Vector2(420, 90) if _mobile_web_home_or_play() else BUTTON_SIZE
+	if _mobile_web_home_or_play() and (preload("res://scripts/web_viewport.gd").is_native_handheld() or preload("res://scripts/web_viewport.gd").simulated_native_phone()):
+		button.custom_minimum_size.y = 100
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size", 16)
+	button.add_theme_font_size_override("font_size", 30 if _mobile_web_home_or_play() else 16)
 
 	var normal := _button_style(
 		Color("#d6a66c") if primary else Color("#19131cee"),
@@ -202,7 +220,7 @@ func _add_profile_summary(menu: VBoxContainer) -> void:
 	label.name = "ProfileSummary"
 	label.text = "LOCAL GUEST   •   LEVEL %d   •   %d LOCAL NECTAR" % [progress.level, progress.nectar] if progress.available else "LOCAL GUEST PROFILE UNAVAILABLE"
 	label.add_theme_color_override("font_color", Color("#ffe4ae"))
-	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_font_size_override("font_size", 27 if _mobile_web_home_or_play() else 16)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(label)
 	if not progress.available:
@@ -221,7 +239,7 @@ func _add_profile_summary(menu: VBoxContainer) -> void:
 	var xp := Label.new()
 	xp.text = "%d / %d XP to next level" % [progress.xp, progress.next_xp] if progress.next_xp > 0 else "MAX LEVEL • %d lifetime XP" % progress.lifetime_xp
 	xp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	xp.add_theme_font_size_override("font_size", 13)
+	xp.add_theme_font_size_override("font_size", 22 if _mobile_web_home_or_play() else 13)
 	column.add_child(xp)
 
 func _on_account_button_pressed() -> void:

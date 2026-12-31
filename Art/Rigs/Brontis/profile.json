@@ -1,0 +1,106 @@
+{
+  "name": "Brontis",
+  "origin": [
+    217,
+    425
+  ],
+  "height": 428,
+  "parts": {
+    "shield": {
+      "pivot": [
+        323,
+        229
+      ],
+      "offset": [
+        -22,
+        -148
+      ],
+      "parent": "core",
+      "z": 6
+    },
+    "fist": {
+      "pivot": [
+        134,
+        177
+      ],
+      "offset": [
+        -76,
+        -27
+      ],
+      "parent": "core",
+      "z": 5
+    },
+    "head": {
+      "pivot": [
+        237,
+        116
+      ],
+      "offset": [
+        -50,
+        -108
+      ],
+      "parent": "core",
+      "z": 4
+    },
+    "front_lower": {
+      "pivot": [
+        269,
+        339
+      ],
+      "offset": [
+        -45,
+        -25
+      ],
+      "parent": "front_upper",
+      "z": 3
+    },
+    "back_lower": {
+      "pivot": [
+        130,
+        339
+      ],
+      "offset": [
+        -41,
+        -24
+      ],
+      "parent": "back_upper",
+      "z": 1
+    },
+    "front_upper": {
+      "pivot": [
+        269,
+        258
+      ],
+      "offset": [
+        -31,
+        -23
+      ],
+      "parent": "core",
+      "z": 3
+    },
+    "back_upper": {
+      "pivot": [
+        187,
+        254
+      ],
+      "offset": [
+        -76,
+        -17
+      ],
+      "parent": "core",
+      "z": 1
+    },
+    "core": {
+      "pivot": [
+        233,
+        224
+      ],
+      "offset": [
+        -182,
+        -218
+      ],
+      "parent": "",
+      "z": 2
+    }
+  }
+}

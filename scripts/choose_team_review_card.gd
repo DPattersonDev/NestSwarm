@@ -143,6 +143,88 @@ func setup(member: CharacterData, source_art: Texture2D, crest: Texture2D, bold:
 	_refresh_style()
 
 
+# Short-landscape browser card: same select/inspect signals, larger text and
+# an independent, finger-sized inspect button. Native card remains untouched.
+func setup_mobile(member: CharacterData, source_art: Texture2D, crest: Texture2D, bold: Font) -> void:
+	character = member
+	bold_font = bold
+	plain_font = ThemeDB.fallback_font
+	text = ""
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	custom_minimum_size = Vector2(280, 202)
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	clip_contents = true
+	focus_mode = Control.FOCUS_ALL
+	tooltip_text = "Tap to select/remove %s. Tap i for details." % member.character_name
+	var margin := MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(margin)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for key in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		margin.add_theme_constant_override(key, 4 if key in ["margin_top", "margin_bottom"] else 8)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 9)
+	margin.add_child(row)
+	portrait_panel = PanelContainer.new()
+	portrait_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait_panel.add_theme_stylebox_override("panel", _box(INK, Color("#2a3a47"), 7, 4))
+	portrait_panel.custom_minimum_size = Vector2(106, 150)
+	row.add_child(portrait_panel)
+	portrait = _art(Vector2.ZERO, source_art)
+	portrait_panel.add_child(portrait)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 2)
+	row.add_child(column)
+	var title := HBoxContainer.new()
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(title)
+	name_label = _label(member.character_name, 30, PAPER, true)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.clip_text = true
+	title.add_child(name_label)
+	info_button = Button.new()
+	info_button.text = "i"
+	info_button.custom_minimum_size = Vector2(96, 96)
+	info_button.add_theme_font_override("font", bold_font)
+	info_button.add_theme_font_size_override("font_size", 36)
+	info_button.add_theme_color_override("font_color", BLUE)
+	info_button.add_theme_stylebox_override("normal", _box(Color("#142335"), BLUE, 7))
+	info_button.add_theme_stylebox_override("hover", _box(Color("#254768"), BLUE, 7))
+	info_button.add_theme_stylebox_override("pressed", _box(Color("#1a324b"), BLUE, 7))
+	info_button.pressed.connect(func(): inspect_requested.emit())
+	title.add_child(info_button)
+	var role := HBoxContainer.new()
+	role.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(role)
+	role_icon = _art(Vector2(25, 25), crest)
+	role.add_child(role_icon)
+	role_label = _label("%s • %s" % [member.faction, member.class_role], 23, MUTED)
+	role_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	role_label.clip_text = true
+	role.add_child(role_label)
+	stats_one = _label("HP %d • ATK %d" % [member.max_health, member.damage], 25, PAPER, true)
+	stats_one.clip_text = true
+	column.add_child(stats_one)
+	stats_two = _label("RNG %d hex • CD %.2fs" % [member.get_natural_attack_hexes(), member.attack_cooldown], 23, MUTED)
+	stats_two.clip_text = true
+	column.add_child(stats_two)
+	selected_badge = PanelContainer.new()
+	selected_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	selected_badge.add_theme_stylebox_override("panel", _box(Color("#332b1d"), GOLD, 5, 2))
+	portrait_panel.add_child(selected_badge)
+	selected_badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	badge_label = _label("", 22, GOLD, true)
+	badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	selected_badge.add_child(badge_label)
+	selected_badge.visible = false
+	_refresh_style()
+
+
 func set_card_selected(value: bool, number: int = -1) -> void:
 	selected = value
 	pick_number = number

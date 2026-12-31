@@ -21,6 +21,8 @@ func text_in(node: Node) -> String:
  return result
 
 func run() -> void:
+ if "--mobile-browser-test" in OS.get_cmdline_user_args():
+  root.size = Vector2i(844, 340)
  var state := root.get_node("GameState")
  var team_before: Array = state.selected_team.duplicate()
  var placements_before: Dictionary = state.player_placements.duplicate(true)

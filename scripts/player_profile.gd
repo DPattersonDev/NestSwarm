@@ -2,6 +2,10 @@ extends Node
 ## Local-only player progression. Never used by combat, draft or ranking.
 ## One trusted local writer; not an online account or cash wallet.
 const VERSION := 1
+const Catalog = preload("res://scripts/character_catalog.gd")
+# Prototype rates, subject to design approval. Preserve historical amounts via
+# a separate reward generation if future versions change these values.
+const EXPLORATION_RATES := {"overview": 10, "story": 10}
 const MAX_LEVEL := 25
 const REVIEW_CONTRACT_ID := "vesper_caraphex_trial"
 const REVIEW_CONTRACT_COST := 100
@@ -49,10 +53,21 @@ func open_profile(path: String) -> Error:
 	# Review-only entitlements deduct from available Nectar, never from gross earnings.
 	if xp != loaded.total_xp or nectar != loaded.nectar:
 		return ERR_FILE_CORRUPT
+	var claims = loaded.get("exploration_claims", {})
+	if not claims is Dictionary or claims.size() > 60:
+		return ERR_FILE_CORRUPT
+	var exploration_total := 0
+	for key in claims:
+		if not key is String or not _whole(claims[key]):
+			return ERR_FILE_CORRUPT
+		var parts: PackedStringArray = key.split(":")
+		if parts.size() != 2 or exploration_reward_for(parts[0], parts[1]) <= 0 or claims[key] != exploration_reward_for(parts[0], parts[1]):
+			return ERR_FILE_CORRUPT
+		exploration_total += int(claims[key])
 	var entitlements = loaded.get("review_entitlements", {})
 	if not entitlements is Dictionary or entitlements.size() > 1:
 		return ERR_FILE_CORRUPT
-	if not entitlements.is_empty() and (entitlements.get(REVIEW_CONTRACT_ID) != REVIEW_CONTRACT_COST or nectar < REVIEW_CONTRACT_COST):
+	if not entitlements.is_empty() and (entitlements.get(REVIEW_CONTRACT_ID) != REVIEW_CONTRACT_COST or nectar + exploration_total < REVIEW_CONTRACT_COST):
 		return ERR_FILE_CORRUPT
 	loaded.total_xp = int(loaded.total_xp)
 	loaded.nectar = int(loaded.nectar)
@@ -79,9 +94,9 @@ func progress() -> Dictionary:
 		remaining -= required
 		level += 1
 		required = 250 + 50 * (level - 1)
-	return {"level": level, "xp": remaining if level < MAX_LEVEL else 0, "next_xp": required if level < MAX_LEVEL else 0, "lifetime_xp": lifetime, "nectar": int(_profile.get("nectar", 0)) - (REVIEW_CONTRACT_COST if owns_review_contract() else 0), "matches": _profile.get("matches", {}).size(), "available": available}
+	return {"level": level, "xp": remaining if level < MAX_LEVEL else 0, "next_xp": required if level < MAX_LEVEL else 0, "lifetime_xp": lifetime, "nectar": int(_profile.get("nectar", 0)) + _exploration_earned() - (REVIEW_CONTRACT_COST if owns_review_contract() else 0), "matches": _profile.get("matches", {}).size(), "available": available}
 
-## A completed, legal four-win match is the only payable event.
+## Completed, legal four-win matches are the only match-payable events.
 ## Copy/flush/rename before changing memory. Repeated or conflicting IDs
 ## cannot mint additional XP/currency, even after restarting the app.
 func settle(match_id: String, difficulty: String, player_wins: int, enemy_wins: int) -> Dictionary:
@@ -140,3 +155,42 @@ func unlock_review_contract() -> String:
 		return "save_failed"
 	_profile = next
 	return "unlocked"
+
+# Guest-local only. Claims are separate from match rewards and grant no XP.
+func exploration_reward_for(character_id: String, section: String) -> int:
+	if not EXPLORATION_RATES.has(section):
+		return 0
+	for clan in Catalog.CLANS:
+		if character_id in Catalog.MEMBERS[clan]:
+			if section == "story" and str(Catalog.stories().get(character_id, {}).get("biography", "")).strip_edges().is_empty():
+				return 0
+			return int(EXPLORATION_RATES[section])
+	return 0
+
+func _exploration_earned() -> int:
+	var total := 0
+	for amount in _profile.get("exploration_claims", {}).values():
+		total += int(amount)
+	return total
+
+func exploration_claimed(character_id: String, section: String) -> bool:
+	return _profile.get("exploration_claims", {}).has(character_id + ":" + section)
+
+# An explicit local acknowledgment, not proof of reading. Atomic, idempotent,
+# bounded to existing catalog entries; never transfers to an online account.
+func claim_exploration(character_id: String, section: String) -> String:
+	if not available:
+		return "unavailable"
+	var reward := exploration_reward_for(character_id, section)
+	if reward <= 0:
+		return "invalid"
+	if exploration_claimed(character_id, section):
+		return "already_claimed"
+	var next := _profile.duplicate(true)
+	if not next.has("exploration_claims"):
+		next["exploration_claims"] = {}
+	next.exploration_claims[character_id + ":" + section] = reward
+	if _write_atomically(next) != OK:
+		return "save_failed"
+	_profile = next
+	return "claimed"
