@@ -634,14 +634,14 @@ func show_character_details(data: CharacterData, show_owned: bool) -> void:
 	detail_content.add_child(HSeparator.new())
 	add_detail_heading("Abilities")
 
-	var basic := UpgradeDatabase.get_basic_ability(data.basic_ability_id)
+	var basic: Dictionary = UpgradeDatabase.get_basic_ability(data.basic_ability_id)
 
 	if not basic.is_empty():
 		add_detail_text("%s\n%s" % [basic.get("name", "Basic Ability"), basic.get("description", "")])
 	else:
 		add_detail_text("No basic ability description is configured.")
 
-	var special := UpgradeDatabase.get_special(data.character_name)
+	var special: Dictionary = UpgradeDatabase.get_special(data.character_name)
 
 	if not special.is_empty():
 		add_detail_text("%s\n%s" % [special.get("name", "Signature Ability"), special.get("description", "")])
