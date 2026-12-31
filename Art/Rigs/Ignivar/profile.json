@@ -1,0 +1,82 @@
+{
+  "name": "Ignivar",
+  "origin": [
+    207,
+    496
+  ],
+  "height": 495,
+  "parts": {
+    "cannon": {
+      "pivot": [
+        157,
+        135
+      ],
+      "offset": [
+        -157,
+        -134
+      ],
+      "parent": "core",
+      "z": 5
+    },
+    "front_upper": {
+      "pivot": [
+        163,
+        272
+      ],
+      "offset": [
+        -62,
+        -14
+      ],
+      "parent": "core",
+      "z": 3
+    },
+    "front_lower": {
+      "pivot": [
+        167,
+        342
+      ],
+      "offset": [
+        -146,
+        6
+      ],
+      "parent": "front_upper",
+      "z": 3
+    },
+    "back_upper": {
+      "pivot": [
+        223,
+        267
+      ],
+      "offset": [
+        -30,
+        -29
+      ],
+      "parent": "core",
+      "z": 1
+    },
+    "back_lower": {
+      "pivot": [
+        267,
+        346
+      ],
+      "offset": [
+        -31,
+        -22
+      ],
+      "parent": "back_upper",
+      "z": 1
+    },
+    "core": {
+      "pivot": [
+        189,
+        223
+      ],
+      "offset": [
+        -171,
+        -167
+      ],
+      "parent": "",
+      "z": 2
+    }
+  }
+}

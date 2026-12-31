@@ -126,6 +126,7 @@ var upgrade_content: Array[MarginContainer] = []
 var stat_values: Dictionary = {}
 var bold_font: SystemFont
 var portrait_previews: Dictionary = {}
+var phone_round: bool = false
 
 
 # =========================================================
@@ -222,6 +223,7 @@ func check_for_replacement_catchup() -> void:
 # =========================================================
 
 func create_upgrade_ui() -> void:
+	phone_round = preload("res://scripts/web_viewport.gd").use_short_layout("--mobile-round-test")
 	bold_font = SystemFont.new()
 	bold_font.font_names = PackedStringArray(["Segoe UI", "Arial", "Noto Sans"])
 	bold_font.font_weight = 700
@@ -392,14 +394,70 @@ func create_upgrade_ui() -> void:
 	# The approved concept's footer becomes live progress, not mockup text.
 	progress_label = _label("", 13, Color("#aebbc6"), false, true)
 	main.add_child(progress_label)
+	if phone_round:
+		_apply_phone_upgrade_layout(scroll, frame, main, header, timer_panel)
 	resized.connect(_update_responsive_layout)
 	get_window().size_changed.connect(_update_responsive_layout)
 	_update_responsive_layout()
 	update_timer_display()
 
 
+func _apply_phone_upgrade_layout(scroll: ScrollContainer, frame: PanelContainer, main: VBoxContainer, header: HBoxContainer, timer_panel: PanelContainer) -> void:
+	# Keep the real approved cards, category colors, icons and current-build ledger.
+	# Only the card list and the ledger scroll; the round timer and squad stay visible.
+	scroll.offset_left = 10
+	scroll.offset_right = -10
+	scroll.offset_top = 8
+	scroll.offset_bottom = -8
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	frame.add_theme_stylebox_override("panel", _panel_style(Color("#18232d"), Color("#435363"), 12, 10))
+	main.add_theme_constant_override("separation", 8)
+	header.add_theme_constant_override("separation", 8)
+	timer_panel.custom_minimum_size = Vector2(180, 68)
+	timer_label.add_theme_font_size_override("font_size", 38)
+	progress_label.add_theme_font_size_override("font_size", 28)
+	main.move_child(progress_label, main.get_child_count() - 2)
+	for button in squad_buttons:
+		button.custom_minimum_size.y = 102
+	for label in squad_labels:
+		label.add_theme_font_size_override("font_size", 30)
+	var card_scroll := ScrollContainer.new()
+	card_scroll.name = "PhoneUpgradeCardsScroll"
+	card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	card_scroll.size_flags_stretch_ratio = 2.1
+	body_layout.add_child(card_scroll)
+	body_layout.move_child(card_scroll, 0)
+	upgrade_container.reparent(card_scroll, false)
+	upgrade_container.size_flags_stretch_ratio = 1.0
+	upgrade_container.add_theme_constant_override("separation", 7)
+	for button in upgrade_buttons:
+		button.custom_minimum_size.y = 142
+	for category in upgrade_categories:
+		category.add_theme_font_size_override("font_size", 26)
+	for description in upgrade_descriptions:
+		description.add_theme_font_size_override("font_size", 28)
+	ledger_panel.custom_minimum_size = Vector2(460, 0)
+	_phone_enlarge_ledger_labels(ledger_panel)
+
+
+func _phone_enlarge_ledger_labels(node: Node) -> void:
+	if node is Label:
+		node.add_theme_font_size_override("font_size", maxi(26, roundi(node.get_theme_font_size("font_size") * 1.65)))
+	for child in node.get_children():
+		_phone_enlarge_ledger_labels(child)
+
+
 func _update_responsive_layout() -> void:
 	if body_layout == null:
+		return
+	if phone_round:
+		body_layout.vertical = false
+		squad_grid.columns = 4
+		heading_label.add_theme_font_size_override("font_size", 38)
+		for title in upgrade_titles:
+			title.add_theme_font_size_override("font_size", 36)
 		return
 	var narrow := size.x < 800.0 or get_window().size.x < 800
 	body_layout.vertical = narrow
@@ -644,6 +702,9 @@ func show_current_character() -> void:
 		if not choices_by_character.has(member_name):
 			choices_by_character[member_name] = UpgradeDatabase.get_random_three(member_name)
 		current_choices = choices_by_character[member_name]
+
+	if phone_round:
+		progress_label.text += "  •  Swipe cards or Current Build"
 
 	# Order the actual offered cards by approved category, without changing the pool.
 	current_choices.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:

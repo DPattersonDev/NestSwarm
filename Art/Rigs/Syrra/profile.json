@@ -1,0 +1,106 @@
+{
+  "name": "Syrra",
+  "origin": [
+    186.5,
+    275
+  ],
+  "height": 550,
+  "parts": {
+    "blade": {
+      "pivot": [
+        174,
+        163
+      ],
+      "offset": [
+        -174,
+        -44
+      ],
+      "parent": "core",
+      "z": 4
+    },
+    "head": {
+      "pivot": [
+        268,
+        132
+      ],
+      "offset": [
+        -113,
+        -132
+      ],
+      "parent": "core",
+      "z": 5
+    },
+    "claw": {
+      "pivot": [
+        270,
+        218
+      ],
+      "offset": [
+        -14,
+        -13
+      ],
+      "parent": "core",
+      "z": 6
+    },
+    "front_lower": {
+      "pivot": [
+        274,
+        325
+      ],
+      "offset": [
+        -28,
+        -25
+      ],
+      "parent": "front_upper",
+      "z": 3
+    },
+    "front_upper": {
+      "pivot": [
+        211,
+        270
+      ],
+      "offset": [
+        -45,
+        -31
+      ],
+      "parent": "core",
+      "z": 3
+    },
+    "back_lower": {
+      "pivot": [
+        182,
+        369
+      ],
+      "offset": [
+        -102,
+        -32
+      ],
+      "parent": "back_upper",
+      "z": 1
+    },
+    "back_upper": {
+      "pivot": [
+        194,
+        277
+      ],
+      "offset": [
+        -46,
+        -19
+      ],
+      "parent": "core",
+      "z": 1
+    },
+    "core": {
+      "pivot": [
+        215,
+        250
+      ],
+      "offset": [
+        -215,
+        -250
+      ],
+      "parent": "",
+      "z": 2
+    }
+  }
+}

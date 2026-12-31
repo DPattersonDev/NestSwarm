@@ -129,6 +129,17 @@ var hud_content: VBoxContainer
 var roster_panel: GridContainer
 var roster_rows: Array[Dictionary] = []
 var results_panel: VBoxContainer
+var mobile_battle := false
+var horizontal_arena := false
+var horizontal_side_panels: Array[PanelContainer] = []
+var horizontal_team_lists: Array[VBoxContainer] = []
+var horizontal_score_panel: PanelContainer
+var horizontal_close: Button
+var horizontal_touch_min := 100.0
+var horizontal_label_font := 28
+var horizontal_small_font := 25
+var previous_battle_canvas := Transform2D.IDENTITY
+var mobile_results_scroll: ScrollContainer
 const BattleStats = preload("res://scripts/combat_statistics.gd")
 const CombatPace = preload("res://scripts/combat_pace_preview.gd")
 # Zero (normal launch) leaves all existing timing untouched. Debug local
@@ -302,6 +313,8 @@ func _ready() -> void:
 		if unit.get_parent() == self:
 			battlefield.register(unit)
 			_add_roster_entry(unit)
+	if mobile_battle:
+		_layout_battle_hud.call_deferred()
 
 
 # =========================================================
@@ -365,6 +378,8 @@ func _physics_process(delta: float) -> void:
 		combat_preview_simulated_seconds += delta
 
 func _exit_tree() -> void:
+	if mobile_battle:
+		get_viewport().canvas_transform = previous_battle_canvas
 	CombatPace.restore(get_instance_id())
 
 func _process(
@@ -401,19 +416,22 @@ func _unhandled_input(
 		return
 
 
-	if not combat_over and hud.visible:
-		select_character_at_mouse()
+	if not combat_over and (hud.visible or horizontal_arena):
+		if mobile_battle:
+			# Use the tap event itself rather than a potentially stale mouse
+			# position and invert the visual-only camera transformation.
+			select_character_at_mouse(get_viewport().canvas_transform.affine_inverse() * event.position)
+		else:
+			select_character_at_mouse()
 
 
 # =========================================================
 # SELECT CHARACTER AT MOUSE
 # =========================================================
 
-func select_character_at_mouse() -> void:
-
-	var mouse_position: Vector2 = (
-		get_global_mouse_position()
-	)
+func select_character_at_mouse(mouse_position: Vector2 = Vector2.INF) -> void:
+	if mouse_position == Vector2.INF:
+		mouse_position = get_global_mouse_position()
 
 
 	var closest_character: Node = null
@@ -927,6 +945,10 @@ func end_round(
 
 
 	winner_label.visible = true
+	if horizontal_arena:
+		hud.show()
+		horizontal_close.hide()
+		ledger_panel.hide()
 
 
 	await get_tree().create_timer(
@@ -956,6 +978,11 @@ func end_match() -> void:
 	winner_label.text = "VICTORY" if match_winner == 1 else "DEFEAT"
 	winner_label.add_theme_color_override("font_color", ALLY_COLOR if match_winner == 1 else ENEMY_COLOR)
 	winner_label.show()
+	if horizontal_arena:
+		hud.show()
+		horizontal_close.hide()
+		for panel in horizontal_side_panels:
+			panel.hide()
 	roster_panel.hide()
 	hud_content.get_node("TeamHeadings").hide()
 	ledger_panel.hide()
@@ -967,13 +994,15 @@ func end_match() -> void:
 
 
 func _show_match_results() -> void:
+	if mobile_battle:
+		mobile_results_scroll.show()
 	results_panel.show()
 	var profile_reward: Dictionary = GameState.settle_profile_match()
 	if not profile_reward.is_empty():
 		var reward_label := Label.new()
 		reward_label.text = "LOCAL PROFILE • +%d XP  ·  +%d Nectar" % [profile_reward.xp, profile_reward.nectar]
 		reward_label.add_theme_color_override("font_color", Color("#ffe4ae"))
-		reward_label.add_theme_font_size_override("font_size", 16)
+		reward_label.add_theme_font_size_override("font_size", 26 if mobile_battle else 16)
 		reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		results_panel.add_child(reward_label)
 	elif GameState.ai_challenge_active and not GameState.profile_match_id.is_empty():
@@ -987,21 +1016,23 @@ func _show_match_results() -> void:
 		totals[1]["damage"], totals[1]["healing"], totals[2]["damage"], totals[2]["healing"]
 	]
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	summary.add_theme_font_size_override("font_size", 17)
+	summary.add_theme_font_size_override("font_size", 28 if mobile_battle else 17)
 	results_panel.add_child(summary)
 	var leader := Label.new()
 	leader.text = BattleStats.contributor_text()
 	leader.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	leader.add_theme_font_size_override("font_size", 16)
+	leader.add_theme_font_size_override("font_size", 26 if mobile_battle else 16)
 	results_panel.add_child(leader)
 	var note := Label.new()
 	note.text = "HP damage excludes shield absorption and overkill. Contributor credits direct damage and effective healing; unattributed effects count in team totals."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.add_theme_font_size_override("font_size", 12)
+	note.add_theme_font_size_override("font_size", 24 if mobile_battle else 12)
 	results_panel.add_child(note)
 	var rematch := Button.new()
 	rematch.text = "PLAY AGAIN"
-	rematch.custom_minimum_size.y = 42
+	rematch.custom_minimum_size.y = 100 if mobile_battle else 42
+	if mobile_battle:
+		rematch.add_theme_font_size_override("font_size", 28)
 	rematch.pressed.connect(func():
 		if GameState.review_contract_active and GameState.start_review_contract():
 			get_tree().change_scene_to_file("res://Scene/Placement.tscn")
@@ -1011,9 +1042,13 @@ func _show_match_results() -> void:
 	results_panel.add_child(rematch)
 	var menu := Button.new()
 	menu.text = "MAIN MENU"
-	menu.custom_minimum_size.y = 42
+	menu.custom_minimum_size.y = 100 if mobile_battle else 42
+	if mobile_battle:
+		menu.add_theme_font_size_override("font_size", 28)
 	menu.pressed.connect(func(): get_tree().change_scene_to_file("res://Scene/MainMenu.tscn"))
 	results_panel.add_child(menu)
+	if horizontal_arena:
+		_horizontal_update_metrics()
 
 
 # =========================================================
@@ -1021,6 +1056,10 @@ func _show_match_results() -> void:
 # =========================================================
 
 func create_battle_ui() -> void:
+	mobile_battle = preload("res://scripts/web_viewport.gd").use_short_layout("--mobile-battle-test") and not has_signal("round_finished")
+	# Opt-in review only. Neither desktop nor production mobile changes.
+	horizontal_arena = mobile_battle and OS.is_debug_build() and "--horizontal-arena-review" in OS.get_cmdline_user_args()
+	set_meta("horizontal_arena", horizontal_arena)
 	hud = PanelContainer.new()
 	hud.name = "BattleHUD"
 	hud.z_index = 25
@@ -1035,14 +1074,28 @@ func create_battle_ui() -> void:
 	frame.content_margin_top = 12.0
 	frame.content_margin_bottom = 12.0
 	hud.add_theme_stylebox_override("panel", frame)
-	add_child(hud)
+	if mobile_battle:
+		# Only the render canvas is magnified. Keep unit/world transforms,
+		# pathfinding and attack distances identical to the native battle.
+		previous_battle_canvas = get_viewport().canvas_transform
+		var ui_layer := CanvasLayer.new()
+		ui_layer.name = "MobileBattleInterface"
+		ui_layer.layer = 10
+		add_child(ui_layer)
+		ui_layer.add_child(hud)
+		frame.content_margin_left = 14
+		frame.content_margin_right = 14
+		frame.content_margin_top = 10
+		frame.content_margin_bottom = 10
+	else:
+		add_child(hud)
 	hud_content = VBoxContainer.new()
-	hud_content.add_theme_constant_override("separation", 9)
+	hud_content.add_theme_constant_override("separation", 8 if mobile_battle else 9)
 	hud.add_child(hud_content)
 	score_label = Label.new()
 	score_label.name = "Score"
 	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	score_label.add_theme_font_size_override("font_size", 21)
+	score_label.add_theme_font_size_override("font_size", 28 if mobile_battle else 21)
 	score_label.add_theme_color_override("font_color", Color("#ffe4ae"))
 	score_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hud_content.add_child(score_label)
@@ -1050,7 +1103,7 @@ func create_battle_ui() -> void:
 	winner_label = Label.new()
 	winner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	winner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	winner_label.add_theme_font_size_override("font_size", 25)
+	winner_label.add_theme_font_size_override("font_size", 30 if mobile_battle else 25)
 	winner_label.hide()
 	hud_content.add_child(winner_label)
 
@@ -1063,6 +1116,8 @@ func create_battle_ui() -> void:
 		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		heading.add_theme_color_override("font_color", ALLY_COLOR if team == 1 else ENEMY_COLOR)
+		if mobile_battle:
+			heading.add_theme_font_size_override("font_size", 27)
 		labels.add_child(heading)
 	roster_panel = GridContainer.new()
 	roster_panel.columns = 2
@@ -1074,16 +1129,161 @@ func create_battle_ui() -> void:
 	results_panel = VBoxContainer.new()
 	results_panel.add_theme_constant_override("separation", 14)
 	results_panel.hide()
-	hud_content.add_child(results_panel)
+	if mobile_battle:
+		mobile_results_scroll = ScrollContainer.new()
+		mobile_results_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		mobile_results_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		mobile_results_scroll.hide()
+		hud_content.add_child(mobile_results_scroll)
+		results_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mobile_results_scroll.add_child(results_panel)
+	else:
+		hud_content.add_child(results_panel)
 
 	# Private PvP has its own host/guest roster, score and result UI.
 	hud.visible = not has_signal("round_finished")
+	if horizontal_arena:
+		_create_horizontal_rosters(hud.get_parent())
+		hud.hide()
 	get_viewport().size_changed.connect(_layout_battle_hud)
 	_layout_battle_hud()
 
 
+func _horizontal_panel(parent: Node) -> PanelContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#171e2bf5")
+	style.border_color = Color("#b18448")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(9)
+	style.content_margin_left = 12.0
+	style.content_margin_right = 12.0
+	style.content_margin_top = 10.0
+	style.content_margin_bottom = 10.0
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+	return panel
+
+func _create_horizontal_rosters(layer: Node) -> void:
+	# Keep the existing ledger/results panel as an inspection overlay. HP
+	# stays on two independent side panels, never above the units.
+	hud_content.get_node("TeamHeadings").hide()
+	roster_panel.hide()
+	for team in [1, 2]:
+		var panel := _horizontal_panel(layer)
+		panel.name = "HorizontalAllies" if team == 1 else "HorizontalOpponent"
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 8)
+		panel.add_child(column)
+		var heading := Label.new()
+		heading.text = "ALLIES" if team == 1 else "OPPONENT"
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		heading.add_theme_font_size_override("font_size", 25)
+		heading.add_theme_color_override("font_color", ALLY_COLOR if team == 1 else ENEMY_COLOR)
+		column.add_child(heading)
+		horizontal_side_panels.append(panel)
+		horizontal_team_lists.append(column)
+	horizontal_score_panel = _horizontal_panel(layer)
+	horizontal_score_panel.name = "HorizontalRoundScore"
+	score_label.reparent(horizontal_score_panel, false)
+	score_label.add_theme_font_size_override("font_size", 28)
+	horizontal_close = Button.new()
+	horizontal_close.text = "RETURN TO BATTLE"
+	horizontal_close.custom_minimum_size.y = 100
+	horizontal_close.add_theme_font_size_override("font_size", 28)
+	hud_content.add_child(horizontal_close)
+	hud_content.move_child(horizontal_close, 0)
+	horizontal_close.pressed.connect(func():
+		hud.hide()
+		selected_battle_character = null
+		selected_character_was_defeated = false
+		var board = get_node_or_null("HexBattlefield")
+		if is_instance_valid(board):
+			board.inspect_unit(null)
+	)
+	# Place this overlay above both side panels, but let normal battle taps
+	# through while it is hidden.
+	hud.get_parent().move_child(hud, -1)
+
+# The phone's CSS/native display points can be much smaller than its
+# renderer framebuffer. Keep the side controls and overlay close action
+# comfortable after Godot's viewport stretch and native display scale.
+func _horizontal_point_scale() -> float:
+	var point_height := float(DisplayServer.window_get_size().y)
+	if OS.has_feature("web"):
+		var browser = JavaScriptBridge.get_interface("window")
+		if browser != null:
+			point_height = float(browser.innerHeight)
+			var visual = browser.visualViewport
+			if visual != null and float(visual.height) > 0.0:
+				point_height = minf(point_height, float(visual.height))
+	elif preload("res://scripts/web_viewport.gd").is_native_handheld():
+		point_height /= maxf(1.0, DisplayServer.screen_get_scale())
+	return maxf(0.1, point_height / maxf(1.0, get_viewport_rect().size.y))
+
+func _horizontal_button_metrics(button: Button) -> void:
+	button.custom_minimum_size.y = horizontal_touch_min
+	button.add_theme_font_size_override("font_size", horizontal_label_font)
+
+func _horizontal_update_metrics() -> void:
+	var point_scale := _horizontal_point_scale()
+	horizontal_touch_min = maxf(100.0, ceil(44.0 / point_scale))
+	horizontal_label_font = maxi(28, ceili(13.0 / point_scale))
+	horizontal_small_font = maxi(25, ceili(12.0 / point_scale))
+	for column in horizontal_team_lists:
+		(column.get_child(0) as Label).add_theme_font_size_override("font_size", horizontal_small_font)
+	for entry in roster_rows:
+		_horizontal_button_metrics(entry.button)
+	_horizontal_button_metrics(horizontal_close)
+	score_label.add_theme_font_size_override("font_size", horizontal_label_font)
+	ledger_title_label.add_theme_font_size_override("font_size", horizontal_label_font)
+	ledger_stats_label.add_theme_font_size_override("font_size", horizontal_small_font)
+	ledger_effects_label.add_theme_font_size_override("font_size", horizontal_small_font)
+	for control in results_panel.get_children():
+		if control is Button:
+			_horizontal_button_metrics(control)
+		elif control is Label:
+			control.add_theme_font_size_override("font_size", horizontal_small_font)
+
+func _horizontal_layout(safe: Rect2) -> void:
+	# Rotate the existing calibrated arena texture and 32 world cells.
+	# Crop outer decorative edges to free screen area; actual hex rectangle
+	# and expected character envelope still fit. No world coords are changed.
+	_horizontal_update_metrics()
+	# Reserve enough lateral space for the long roster names at minimum
+	# readable font sizes, including the panel padding.
+	var side := maxf(maxf(225.0, safe.size.x * 0.135), horizontal_label_font * 5.8 + 30.0)
+	var board_width := safe.size.x - side * 2.0 - 16.0
+	var zoom := minf(board_width / 560.0, (safe.size.y - 100.0) / 340.0)
+	var basis := Transform2D(Vector2(0, zoom), Vector2(-zoom, 0), Vector2.ZERO)
+	basis.origin = safe.get_center() + Vector2(0, 24) - basis.basis_xform(Vector2(430, 355))
+	get_viewport().canvas_transform = basis
+	for i in range(2):
+		var panel := horizontal_side_panels[i]
+		panel.position = safe.position + Vector2(4 if i == 0 else safe.size.x - side + 4, 8)
+		panel.size = Vector2(side - 8, safe.size.y - 16)
+	horizontal_score_panel.position = safe.position + Vector2(side + 8, 6)
+	horizontal_score_panel.size = Vector2(board_width, 74)
+	hud.position = safe.position + Vector2(side + 8, 90)
+	hud.size = Vector2(board_width, safe.size.y - 100)
+
 func _layout_battle_hud() -> void:
 	var viewport_size := get_viewport_rect().size
+	if mobile_battle:
+		var safe_rect := preload("res://scripts/web_viewport.gd").safe_viewport_rect(get_viewport_rect())
+		viewport_size = safe_rect.size
+		if horizontal_arena:
+			_horizontal_layout(safe_rect)
+			return
+		var board_width := viewport_size.x * 0.45
+		# Crop decorative ceiling and footer rather than stretching the art.
+		# Retain the outer arena tiles and the full expected sprite envelope.
+		var zoom := minf(viewport_size.y / 560.0, board_width / 460.0)
+		var offset := safe_rect.position + Vector2(board_width * 0.5, viewport_size.y * 0.5) - Vector2(430, 355) * zoom
+		get_viewport().canvas_transform = Transform2D(Vector2(zoom, 0), Vector2(0, zoom), offset)
+		hud.position = safe_rect.position + Vector2(board_width + 6, 6)
+		hud.size = Vector2(viewport_size.x - board_width - 12, viewport_size.y - 12)
+		return
 	hud.position = Vector2(680, 16)
 	hud.size = Vector2(maxf(330.0, viewport_size.x - 700.0), maxf(640.0, viewport_size.y - 34.0))
 
@@ -1091,20 +1291,24 @@ func _layout_battle_hud() -> void:
 func _add_roster_entry(unit: Node) -> void:
 	var button := Button.new()
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.custom_minimum_size.y = 32
-	button.add_theme_font_size_override("font_size", 13)
+	button.custom_minimum_size.y = 100 if mobile_battle else 32
+	button.add_theme_font_size_override("font_size", 28 if mobile_battle else 13)
 	button.add_theme_color_override("font_color", ALLY_COLOR if unit.team_id == 1 else ENEMY_COLOR)
 	button.add_theme_color_override("font_hover_color", ALLY_COLOR if unit.team_id == 1 else ENEMY_COLOR)
 	button.text = unit.get_character_name()
 	var entry := {"unit": weakref(unit), "name": unit.get_character_name(), "team": unit.team_id, "button": button}
 	roster_rows.append(entry)
-	roster_panel.add_child(button)
-	# Units spawn as a player block and an opponent block; interleave their columns.
-	var team_index: int = 0
-	for row in roster_rows:
-		if row["team"] == unit.team_id:
-			team_index += 1
-	roster_panel.move_child(button, mini(roster_panel.get_child_count() - 1, (team_index - 1) * 2 + unit.team_id - 1))
+	if horizontal_arena:
+		_horizontal_button_metrics(button)
+		horizontal_team_lists[unit.team_id - 1].add_child(button)
+	else:
+		roster_panel.add_child(button)
+		# Units spawn as a player block and an opponent block; interleave their columns.
+		var team_index: int = 0
+		for row in roster_rows:
+			if row["team"] == unit.team_id:
+				team_index += 1
+		roster_panel.move_child(button, mini(roster_panel.get_child_count() - 1, (team_index - 1) * 2 + unit.team_id - 1))
 	button.pressed.connect(func():
 		var character = entry["unit"].get_ref()
 		if is_instance_valid(character) and character.is_alive and not combat_over:
@@ -1120,7 +1324,7 @@ func _update_roster() -> void:
 			button.text = entry["name"] + "  ·  KO"
 			button.disabled = true
 		else:
-			button.text = "%s  %d/%d" % [entry["name"], unit.current_health, unit.max_health]
+			button.text = ("%s\n%d/%d" if mobile_battle else "%s  %d/%d") % [entry["name"], unit.current_health, unit.max_health]
 			button.disabled = combat_over
 
 
@@ -1131,7 +1335,12 @@ func _select_battle_unit(unit: Node) -> void:
 	if is_instance_valid(board):
 		board.inspect_unit(unit)
 	ledger_panel.show()
+	if horizontal_arena:
+		hud.show()
+		horizontal_close.show()
 	update_battle_ledger()
+	if mobile_battle:
+		_layout_battle_hud.call_deferred()
 
 
 func create_battle_ledger() -> void:
@@ -1144,7 +1353,7 @@ func create_battle_ledger() -> void:
 	ledger_title_label = Label.new()
 	ledger_title_label.text = "Select a unit to inspect"
 	ledger_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ledger_title_label.add_theme_font_size_override("font_size", 18)
+	ledger_title_label.add_theme_font_size_override("font_size", 26 if mobile_battle else 18)
 	ledger_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ledger_content.add_child(ledger_title_label)
 	var scroll := ScrollContainer.new()
@@ -1156,11 +1365,11 @@ func create_battle_ledger() -> void:
 	details.add_theme_constant_override("separation", 10)
 	scroll.add_child(details)
 	ledger_stats_label = Label.new()
-	ledger_stats_label.add_theme_font_size_override("font_size", 15)
+	ledger_stats_label.add_theme_font_size_override("font_size", 26 if mobile_battle else 15)
 	ledger_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(ledger_stats_label)
 	ledger_effects_label = Label.new()
-	ledger_effects_label.add_theme_font_size_override("font_size", 13)
+	ledger_effects_label.add_theme_font_size_override("font_size", 24 if mobile_battle else 13)
 	ledger_effects_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(ledger_effects_label)
 
@@ -1832,4 +2041,7 @@ func get_live_effect_text(
 
 func update_score_label() -> void:
 
-	score_label.text = "ROUND %d  ·  FIRST TO %d\nPLAYER  %d  —  %d  OPPONENT" % [GameState.current_round, GameState.wins_needed, GameState.player_round_wins, GameState.enemy_round_wins]
+	if horizontal_arena:
+		score_label.text = "ROUND %d · FIRST TO %d · %d — %d" % [GameState.current_round, GameState.wins_needed, GameState.player_round_wins, GameState.enemy_round_wins]
+	else:
+		score_label.text = "ROUND %d  ·  FIRST TO %d\nPLAYER  %d  —  %d  OPPONENT" % [GameState.current_round, GameState.wins_needed, GameState.player_round_wins, GameState.enemy_round_wins]

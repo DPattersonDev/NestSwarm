@@ -1,0 +1,118 @@
+{
+  "name": "Nyzara",
+  "origin": [
+    214,
+    209
+  ],
+  "height": 418,
+  "parts": {
+    "claw": {
+      "pivot": [
+        281,
+        182
+      ],
+      "offset": [
+        -22,
+        -25
+      ],
+      "parent": "core",
+      "z": 6
+    },
+    "near_arm": {
+      "pivot": [
+        216,
+        127
+      ],
+      "offset": [
+        -57,
+        -17
+      ],
+      "parent": "core",
+      "z": 5
+    },
+    "tail": {
+      "pivot": [
+        207,
+        98
+      ],
+      "offset": [
+        -155,
+        -23
+      ],
+      "parent": "core",
+      "z": 0
+    },
+    "head": {
+      "pivot": [
+        240,
+        111
+      ],
+      "offset": [
+        -63,
+        -99
+      ],
+      "parent": "core",
+      "z": 4
+    },
+    "front_lower": {
+      "pivot": [
+        240,
+        305
+      ],
+      "offset": [
+        -34,
+        -15
+      ],
+      "parent": "front_upper",
+      "z": 3
+    },
+    "back_lower": {
+      "pivot": [
+        192,
+        304
+      ],
+      "offset": [
+        -26,
+        -13
+      ],
+      "parent": "back_upper",
+      "z": 1
+    },
+    "front_upper": {
+      "pivot": [
+        231,
+        226
+      ],
+      "offset": [
+        -20,
+        -19
+      ],
+      "parent": "core",
+      "z": 3
+    },
+    "back_upper": {
+      "pivot": [
+        208,
+        230
+      ],
+      "offset": [
+        -34,
+        -16
+      ],
+      "parent": "core",
+      "z": 1
+    },
+    "core": {
+      "pivot": [
+        220,
+        206
+      ],
+      "offset": [
+        -220,
+        -206
+      ],
+      "parent": "",
+      "z": 2
+    }
+  }
+}

@@ -276,6 +276,11 @@ var bold_font: SystemFont
 var portrait_cache: Dictionary = {}
 var inspected_index := -1
 var narrow_layout := false
+var phone_web := false
+var recruit_column: VBoxContainer
+var mobile_detail_column: VBoxContainer
+var mobile_details_open := false
+var mobile_details_button: Button
 
 
 # =========================================================
@@ -412,6 +417,7 @@ func create_random_offer() -> void:
 # =========================================================
 
 func create_selection_ui() -> void:
+	phone_web = preload("res://scripts/web_viewport.gd").use_short_layout()
 	bold_font = SystemFont.new()
 	bold_font.font_names = PackedStringArray(["Segoe UI", "Arial", "Noto Sans"])
 	bold_font.font_weight = 700
@@ -422,14 +428,14 @@ func create_selection_ui() -> void:
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
-	_margin(margin, 22, 16)
+	_margin(margin, 12 if phone_web else 22, 8 if phone_web else 16)
 	add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", _box(FRAME, EDGE, 16, 16))
+	frame.add_theme_stylebox_override("panel", _box(FRAME, EDGE, 16, 8 if phone_web else 16))
 	margin.add_child(frame)
 	var main := VBoxContainer.new()
-	main.add_theme_constant_override("separation", 9)
+	main.add_theme_constant_override("separation", 5 if phone_web else 9)
 	frame.add_child(main)
 
 	# Sticky title and live countdown, using the approved upgrade visual language.
@@ -444,8 +450,10 @@ func create_selection_ui() -> void:
 	titles.add_child(heading_label)
 	subtitle_label = _label("OPENING DRAFT  •  Choose 4 of 8 recruits", 13, MUTED, false, true)
 	titles.add_child(subtitle_label)
+	if phone_web:
+		subtitle_label.text = "Choose 4 of 8 recruits • tap i for details"
 	var timer_frame := PanelContainer.new()
-	timer_frame.custom_minimum_size = Vector2(116, 45)
+	timer_frame.custom_minimum_size = Vector2(150, 72) if phone_web else Vector2(116, 45)
 	timer_frame.add_theme_stylebox_override("panel", _box(Color("#2d2618"), GOLD, 9, 6))
 	header.add_child(timer_frame)
 	var timer_column := VBoxContainer.new()
@@ -485,6 +493,7 @@ func create_selection_ui() -> void:
 	body_scroll.add_child(body_layout)
 
 	var left := VBoxContainer.new()
+	recruit_column = left
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.size_flags_stretch_ratio = 2.35
@@ -493,13 +502,15 @@ func create_selection_ui() -> void:
 	var roster_heading := HBoxContainer.new()
 	roster_heading.add_theme_constant_override("separation", 6)
 	left.add_child(roster_heading)
-	var offers_label := _label("AVAILABLE RECRUITS", 13, PAPER, true)
+	var offers_label := _label("AVAILABLE RECRUITS", 28 if phone_web else 13, PAPER, true)
 	offers_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	roster_heading.add_child(offers_label)
-	var hint := _label("Click to select  •  i to inspect", 11, MUTED, false, true)
+	var hint := _label("Tap recruit • i = details" if phone_web else "Click to select  •  i to inspect", 25 if phone_web else 11, MUTED, false, true)
 	hint.custom_minimum_size.x = 165
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	roster_heading.add_child(hint)
+	if phone_web:
+		roster_heading.hide() # mobile title already explains this; reclaim a full row of screen
 
 	character_grid = GridContainer.new()
 	character_grid.name = "DraftOffers"
@@ -511,14 +522,32 @@ func create_selection_ui() -> void:
 	left.add_child(character_grid)
 
 	var right := VBoxContainer.new()
+	mobile_detail_column = right
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.size_flags_stretch_ratio = 1.0
 	right.custom_minimum_size.x = 275
 	right.add_theme_constant_override("separation", 8)
 	body_layout.add_child(right)
-	_create_synergy_panel(right)
-	_create_inspector(right)
+	if phone_web:
+		var detail_row := HBoxContainer.new()
+		detail_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		detail_row.add_theme_constant_override("separation", 12)
+		right.add_child(detail_row)
+		var synergy_column := VBoxContainer.new()
+		synergy_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		synergy_column.size_flags_stretch_ratio = 1.0
+		detail_row.add_child(synergy_column)
+		var inspector_column := VBoxContainer.new()
+		inspector_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		inspector_column.size_flags_stretch_ratio = 2.0
+		detail_row.add_child(inspector_column)
+		_create_synergy_panel(synergy_column)
+		_create_inspector(inspector_column)
+		right.hide()
+	else:
+		_create_synergy_panel(right)
+		_create_inspector(right)
 
 	var divider := HSeparator.new()
 	main.add_child(divider)
@@ -529,6 +558,14 @@ func create_selection_ui() -> void:
 	footer_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	footer.add_child(footer_label)
+	if phone_web:
+		mobile_details_button = Button.new()
+		mobile_details_button.text = "DETAILS / SYNERGIES"
+		mobile_details_button.custom_minimum_size = Vector2(390, 84)
+		mobile_details_button.add_theme_font_size_override("font_size", 28)
+		mobile_details_button.add_theme_stylebox_override("normal", _box(TILE, BLUE, 8, 6))
+		mobile_details_button.pressed.connect(func(): _show_mobile_details(not mobile_details_open))
+		footer.add_child(mobile_details_button)
 	start_button = Button.new()
 	start_button.text = "CONTINUE TO PLACEMENT"
 	start_button.custom_minimum_size = Vector2(240, 45)
@@ -639,14 +676,18 @@ func _rebuild_offer_cards() -> void:
 	for i in range(offered_characters.size()):
 		var member: CharacterData = offered_characters[i]
 		var button := ReviewCard.new()
-		button.setup(member, _portrait_preview(member.battle_texture, 220), CRESTS.get(member.class_role), bold_font)
+		if phone_web:
+			button.setup_mobile(member, _portrait_preview(member.battle_texture, 220), CRESTS.get(member.class_role), bold_font)
+		else:
+			button.setup(member, _portrait_preview(member.battle_texture, 220), CRESTS.get(member.class_role), bold_font)
 		button.pressed.connect(_on_character_button_pressed.bind(i))
 		button.inspect_requested.connect(_inspect_card.bind(i, true))
 		button.mouse_entered.connect(_inspect_card.bind(i, false))
 		button.focus_entered.connect(_inspect_card.bind(i, false))
 		character_grid.add_child(button)
 		character_buttons.append(button)
-		button.set_density(narrow_layout)
+		if not phone_web:
+			button.set_density(narrow_layout)
 
 
 func _create_synergy_panel(parent: VBoxContainer) -> void:
@@ -699,7 +740,7 @@ func _fill_synergy_rows(parent: VBoxContainer, counts: Dictionary, active: Dicti
 		parent.remove_child(child)
 		child.queue_free()
 	if counts.is_empty():
-		parent.add_child(_label("No recruits yet", 15 if narrow_layout else 11, MUTED))
+		parent.add_child(_label("No recruits yet", 24 if phone_web else (15 if narrow_layout else 11), MUTED))
 		return
 	var keys: Array = counts.keys()
 	keys.sort_custom(func(a: String, b: String) -> bool:
@@ -721,9 +762,9 @@ func _fill_synergy_rows(parent: VBoxContainer, counts: Dictionary, active: Dicti
 		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lines.add_theme_constant_override("separation", 1)
 		chip.add_child(lines)
-		lines.add_child(_label("%s  %d/%d%s" % [key, count, next_threshold, "  ✓" if tier > 0 else ""], 16 if narrow_layout else 12, accent if tier > 0 else PAPER, true, true))
+		lines.add_child(_label("%s  %d/%d%s" % [key, count, next_threshold, (" ACTIVE" if phone_web else "  ✓") if tier > 0 else ""], 26 if phone_web else (16 if narrow_layout else 12), accent if tier > 0 else PAPER, true, true))
 		if tier > 0 and definition.size() >= 2:
-			lines.add_child(_label(str(definition[1 if tier == 4 else 0][0]), 14 if narrow_layout else 10, accent, false, true))
+			lines.add_child(_label(str(definition[1 if tier == 4 else 0][0]), 23 if phone_web else (14 if narrow_layout else 10), accent, false, true))
 
 
 func _create_inspector(parent: VBoxContainer) -> void:
@@ -849,7 +890,9 @@ func _inspect_card(index: int, jump_to_detail: bool) -> void:
 	if jump_to_detail:
 		# The explicit inspect action is especially useful on touch, where there
 		# is no hover. Scroll only the body to details, leaving timer/team visible.
-		if narrow_layout:
+		if phone_web:
+			_show_mobile_details(true)
+		elif narrow_layout:
 			body_scroll.call_deferred("ensure_control_visible", inspector_panel)
 		inspector_scroll.scroll_vertical = 0
 
@@ -891,10 +934,56 @@ func _update_inspector() -> void:
 			detail_projection.text = "If drafted: %s %d→%d • %s %d→%d" % [member.faction, faction_count, faction_count + 1, member.class_role, class_count, class_count + 1]
 		else:
 			detail_projection.text = "If drafted: activates " + " + ".join(activations)
+	if phone_web:
+		detail_projection.text = detail_projection.text.replace("→", " to ")
+
+
+func _show_mobile_details(open: bool) -> void:
+	if not phone_web:
+		return
+	mobile_details_open = open
+	recruit_column.visible = not open
+	mobile_detail_column.visible = open
+	mobile_details_button.text = "BACK TO RECRUITS" if open else "DETAILS / SYNERGIES"
+	body_scroll.scroll_vertical = 0
+
+
+func _update_mobile_layout() -> void:
+	# Game logical height is 760; sizes below correspond to roughly 12–14 CSS
+	# pixels for text and 38–44 CSS pixels for primary actions at 340px height.
+	body_layout.vertical = false
+	character_grid.columns = 4 if get_window().size.x >= 780 else 2
+	squad_grid.columns = 4
+	heading_label.add_theme_font_size_override("font_size", 34)
+	subtitle_label.add_theme_font_size_override("font_size", 24)
+	timer_caption.add_theme_font_size_override("font_size", 23)
+	character_select_timer_label.add_theme_font_size_override("font_size", 34)
+	selection_label.add_theme_font_size_override("font_size", 28)
+	for i in range(squad_buttons.size()):
+		squad_buttons[i].custom_minimum_size.y = 72
+		squad_portraits[i].custom_minimum_size = Vector2(56, 56)
+		squad_names[i].add_theme_font_size_override("font_size", 29)
+		squad_roles[i].add_theme_font_size_override("font_size", 20)
+	footer_label.add_theme_font_size_override("font_size", 24)
+	start_button.custom_minimum_size = Vector2(430, 84)
+	start_button.add_theme_font_size_override("font_size", 29)
+	return_to_recruits.visible = false
+	inspector_panel.custom_minimum_size.y = 340
+	inspector_scroll.custom_minimum_size.y = 100
+	detail_portrait.custom_minimum_size = Vector2(72, 72)
+	for entry in [[detail_name, 34], [detail_role, 26], [detail_status, 24], [detail_stats, 27], [detail_projection, 25], [detail_basic, 28], [detail_special, 28], [detail_instinct, 25], [synergy_header, 26], [faction_heading, 25], [class_heading, 25], [synergy_explain, 23]]:
+		entry[0].add_theme_font_size_override("font_size", entry[1])
+	for tab in [detail_basic_tab, detail_special_tab]:
+		tab.add_theme_font_size_override("font_size", 25)
+		tab.custom_minimum_size.y = 78
+	_update_synergies()
 
 
 func _update_responsive_layout() -> void:
 	if body_layout == null:
+		return
+	if phone_web:
+		_update_mobile_layout()
 		return
 	narrow_layout = size.x < 800.0 or get_window().size.x < 800
 	body_layout.vertical = narrow_layout

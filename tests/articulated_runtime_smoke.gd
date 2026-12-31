@@ -18,17 +18,23 @@ func run() -> void:
 	game.combat_preview_pace_override=pace
 	root.add_child(game)
 	var rig_count:=0
+	var expected_rig_count:=0
+	var supported_rigs: Array[String] = ["Aurex","Brontis","Droven","Ignivar","Kharvos","Mavros","Melora","Nyzara","Solvyr","Syrra","Tharos","Veltrix","Veyra"]
+	var rig_mismatch:=false
 	for unit in get_nodes_in_group("Characters"):
 		unit.debug_combat_logs=false
 		var controller=unit.character_animation
+		var expected:=str(unit.character_data.character_name) in supported_rigs
+		if expected: expected_rig_count += 1
+		if expected != is_instance_valid(controller.articulated_rig): rig_mismatch = true
 		if is_instance_valid(controller.articulated_rig):
 			rig_count+=1
 			if baseline:
 				controller.articulated_rig.free()
 				controller.articulated_rig=null
 				controller._update_frame_pose()
-	if rig_count != 1:
-		push_error("Mavros runtime did not instantiate exactly one rig")
+	if rig_mismatch or rig_count != expected_rig_count:
+		push_error("Integrated roster rig availability mismatch")
 		quit(1)
 		return
 	var frames:=0

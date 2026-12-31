@@ -36,7 +36,10 @@ static func make_projectile(source: Node2D, victim: Node2D, strength: float = 1.
 	fx.intensity = strength
 	fx.travel = true
 	var direction: Vector2 = source.position.direction_to(victim.position)
-	fx.from = source.position + direction * 18.0 + Vector2(0, -6)
+	var lift := Vector2(0, -6)
+	if source.get_parent().get_meta("horizontal_arena", false):
+		lift = lift.rotated(-PI * 0.5)
+	fx.from = source.position + direction * 18.0 + lift
 	fx.destination = victim.position
 	fx.target_unit = weakref(victim)
 	fx.lifetime = PROJECTILE_TIME
@@ -139,6 +142,10 @@ static func synergy_cue(unit: Node2D, cue: String, amount: int = 0) -> void:
 
 func _ready() -> void:
 	z_index = 20
+	# Directional projectiles/melee/dashes/beam stay on world vectors.
+	# Unit-local status cues and their captions stay upright on screen.
+	if get_parent().get_meta("horizontal_arena", false) and kind in ["formation_brace", "lunar_veil", "last_shell", "fortress_ward", "presence_ward", "momentum", "colony_signal_cue", "aim_stack", "deadeye", "hive_heal", "hunt_accent", "precision_accent", "venom_stack", "heal", "shield", "block", "shield_break", "poison", "bleed", "corrosion", "mark", "slow", "speed", "ward", "hit"]:
+		rotation = -PI * 0.5
 
 func _process(delta: float) -> void:
 	age += delta
@@ -270,7 +277,10 @@ func _draw() -> void:
 				var q: float = float(i) / 10.0
 				var here: Vector2 = origin.lerp(Vector2.ZERO, q)
 				if kind == "leap":
-					here.y -= sin(q * PI) * minf(38.0, origin.length() * 0.4)
+					var arc := Vector2(0, -sin(q * PI) * minf(38.0, origin.length() * 0.4))
+					if get_parent().get_meta("horizontal_arena", false):
+						arc = arc.rotated(-PI * 0.5)
+					here += arc
 				points.append(here)
 			draw_polyline(points, Color(tint, 0.65), 2.5, true)
 			for i in [2, 5, 8]:

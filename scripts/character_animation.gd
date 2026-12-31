@@ -39,6 +39,7 @@ var enabled: bool = false
 var action: StringName = &""
 var facing: float = 1.0
 var arena_scale: float = 1.0
+var presentation_turn := 0.0
 
 # Per-character animation signature. Deterministic so clients preview the
 # same cadence without affecting movement, targeting, or attack timings.
@@ -57,7 +58,11 @@ var formation_brace_shown: bool = false
 
 func setup() -> void:
 	arena_scale = 0.8 if character.hex_battlefield() != null else 1.0
-	pivot.scale = Vector2.ONE * arena_scale
+	if character.get_parent().get_meta("horizontal_arena", false):
+		presentation_turn = PI * 0.5
+		facing = 1.0 if character.team_id == 1 else -1.0
+		pivot.rotation = -presentation_turn
+	pivot.scale = Vector2(facing, 1.0) * arena_scale
 	_setup_motion_signature()
 
 	enabled = (
@@ -198,7 +203,14 @@ func _process(_delta: float) -> void:
 	rig_clock += _delta
 	_update_frame_pose()
 	_update_articulated_rig(_delta)
+	if presentation_turn != 0.0:
+		pivot.position.x = 0.0
 	_update_body_motion(_delta)
+	if presentation_turn != 0.0:
+		# Project the bob/lean into screen-up while preserving visual action
+		# angles, scale and the unchanged CharacterBody2D world transform.
+		pivot.position = pivot.position.rotated(-presentation_turn)
+		pivot.rotation -= presentation_turn
 
 	if not enabled or not character.is_alive or action != &"":
 		return
@@ -314,10 +326,11 @@ func _measure_walk_figure_height(atlas_path: String, atlas: Texture2D) -> float:
 
 func face_target() -> void:
 
-	if action == &"" and absf(character.velocity.x) > 1.0:
-		facing = signf(character.velocity.x)
+	var screen_velocity: Vector2 = character.velocity.rotated(presentation_turn)
+	if action == &"" and absf(screen_velocity.x) > 1.0:
+		facing = signf(screen_velocity.x)
 	elif is_instance_valid(character.target):
-		var offset: float = character.target.global_position.x - character.global_position.x
+		var offset: float = (character.target.global_position - character.global_position).rotated(presentation_turn).x
 		if absf(offset) > 1.0:
 			facing = signf(offset)
 	# The sprite and its local lunge mirror together toward the opponent.

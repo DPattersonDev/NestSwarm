@@ -1,0 +1,82 @@
+{
+  "name": "Kharvos",
+  "origin": [
+    180,
+    480
+  ],
+  "height": 484,
+  "parts": {
+    "upper": {
+      "pivot": [
+        184,
+        223
+      ],
+      "offset": [
+        -181,
+        -223
+      ],
+      "parent": "core",
+      "z": 5
+    },
+    "front_upper": {
+      "pivot": [
+        132,
+        273
+      ],
+      "offset": [
+        -56,
+        -28
+      ],
+      "parent": "core",
+      "z": 3
+    },
+    "front_lower": {
+      "pivot": [
+        120,
+        345
+      ],
+      "offset": [
+        -69,
+        -3
+      ],
+      "parent": "front_upper",
+      "z": 3
+    },
+    "back_upper": {
+      "pivot": [
+        220,
+        270
+      ],
+      "offset": [
+        -17,
+        -32
+      ],
+      "parent": "core",
+      "z": 1
+    },
+    "back_lower": {
+      "pivot": [
+        263,
+        355
+      ],
+      "offset": [
+        -51,
+        -21
+      ],
+      "parent": "back_upper",
+      "z": 1
+    },
+    "core": {
+      "pivot": [
+        184,
+        223
+      ],
+      "offset": [
+        -90,
+        0
+      ],
+      "parent": "",
+      "z": 2
+    }
+  }
+}

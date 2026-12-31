@@ -1,8 +1,10 @@
 extends Control
-## A read-only codex: it never writes GameState or modifies CharacterData.
+## Codex never writes GameState or CharacterData; optional read acknowledgments reward the guest profile.
 const Catalog = preload("res://scripts/character_catalog.gd")
 const CharacterInstincts = preload("res://scripts/character_instincts.gd")
 const CANVAS := Vector2(1440, 900)
+const MOBILE_CANVAS := Vector2(1500, 700)
+var mobile_browser := false
 const GOLD := Color("e9b95d")
 const INK := Color("0c1015")
 const MUTED := Color("aeb0b5")
@@ -39,7 +41,11 @@ func _ready() -> void:
  roster = Catalog.roster()
  filtered.assign(roster)
  stories = Catalog.stories()
- _build()
+ mobile_browser = preload("res://scripts/web_viewport.gd").use_short_layout("--mobile-browser-test")
+ if mobile_browser:
+  _build_mobile()
+ else:
+  _build()
  resized.connect(_fit)
  _fit()
  _show_character()
@@ -52,9 +58,10 @@ func current_character() -> CharacterData:
 func _fit() -> void:
  if canvas == null:
   return
- var factor: float = minf(size.x / CANVAS.x, size.y / CANVAS.y)
+ var layout_size := MOBILE_CANVAS if mobile_browser else CANVAS
+ var factor: float = minf(size.x / layout_size.x, size.y / layout_size.y)
  canvas.scale = Vector2.ONE * factor
- canvas.position = (size - CANVAS * factor) * 0.5
+ canvas.position = (size - layout_size * factor) * 0.5
 
 func _box(bg: Color, border: Color = Color("665139"), padding: int = 14) -> StyleBoxFlat:
  var style := StyleBoxFlat.new()
@@ -71,7 +78,7 @@ func _box(bg: Color, border: Color = Color("665139"), padding: int = 14) -> Styl
 func _label(text_value: String, font_size: int = 19, color: Color = PAPER) -> Label:
  var label := Label.new()
  label.text = text_value
- label.add_theme_font_size_override("font_size", font_size)
+ label.add_theme_font_size_override("font_size", maxi(30, font_size * 2) if mobile_browser else font_size)
  label.add_theme_color_override("font_color", color)
  label.mouse_filter = Control.MOUSE_FILTER_IGNORE
  return label
@@ -85,9 +92,9 @@ func _body(text_value: String, font_size: int = 19, color: Color = PAPER) -> Lab
 func _button(text_value: String, callback: Callable, minimum: Vector2 = Vector2(0, 46)) -> Button:
  var button := Button.new()
  button.text = text_value
- button.custom_minimum_size = minimum
+ button.custom_minimum_size = Vector2(maxf(120, minimum.x), maxf(120, minimum.y)) if mobile_browser else minimum
  button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
- button.add_theme_font_size_override("font_size", 18)
+ button.add_theme_font_size_override("font_size", 32 if mobile_browser else 18)
  button.add_theme_color_override("font_color", PAPER)
  button.add_theme_color_override("font_hover_color", GOLD)
  button.add_theme_color_override("font_pressed_color", GOLD)
@@ -109,6 +116,113 @@ func _panel(parent: Node, pos: Vector2, dimensions: Vector2) -> PanelContainer:
  panel.add_theme_stylebox_override("panel", _box(Color("0e131bef")))
  parent.add_child(panel)
  return panel
+
+# Landscape browser: large portrait, faction strip, and scrollable content.
+# Existing selection, story and overview rendering behavior is shared.
+func _build_mobile() -> void:
+ var background := ColorRect.new()
+ background.color = Color("070a10")
+ background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ add_child(background)
+ canvas = Control.new()
+ canvas.name = "BrowserCanvas"
+ canvas.size = MOBILE_CANVAS
+ add_child(canvas)
+ var header := HBoxContainer.new()
+ header.position = Vector2(10, 8)
+ header.size = Vector2(1480, 120)
+ header.add_theme_constant_override("separation", 8)
+ canvas.add_child(header)
+ var back := _button("← Back", _go_back, Vector2(160, 120))
+ back.name = "BackButton"
+ header.add_child(back)
+ var filter := ScrollContainer.new()
+ filter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ filter.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+ filter.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+ header.add_child(filter)
+ var clans := HBoxContainer.new()
+ clans.add_theme_constant_override("separation", 7)
+ filter.add_child(clans)
+ all_button = _button("All Clans", _all_clans, Vector2(172, 120))
+ all_button.name = "AllClans"
+ clans.add_child(all_button)
+ for clan in Catalog.CLANS:
+  var button := _button(clan, _toggle_clan.bind(clan), Vector2(160, 120))
+  button.name = clan + "Filter"
+  clan_buttons[clan] = button
+  clans.add_child(button)
+ var portrait_panel := _panel(canvas, Vector2(10, 142), Vector2(620, 385))
+ portrait_panel.add_theme_stylebox_override("panel", _box(Color("1118245c"), Color("8b6b37"), 0))
+ portrait = TextureRect.new()
+ portrait.name = "CharacterPortrait"
+ portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+ portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+ portrait.gui_input.connect(_portrait_input)
+ portrait_panel.add_child(portrait)
+ var nav := HBoxContainer.new()
+ nav.position = Vector2(10, 540)
+ nav.size = Vector2(620, 120)
+ nav.add_theme_constant_override("separation", 8)
+ canvas.add_child(nav)
+ previous_button = _button("‹", _navigate.bind(-1), Vector2(120, 120))
+ previous_button.name = "PreviousCharacter"
+ nav.add_child(previous_button)
+ var names := VBoxContainer.new()
+ names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ nav.add_child(names)
+ portrait_title = _label("", 18, GOLD)
+ portrait_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ names.add_child(portrait_title)
+ portrait_subtitle = _label("", 14, MUTED)
+ portrait_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ names.add_child(portrait_subtitle)
+ count_label = _label("", 14, MUTED)
+ count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ names.add_child(count_label)
+ next_button = _button("›", _navigate.bind(1), Vector2(120, 120))
+ next_button.name = "NextCharacter"
+ nav.add_child(next_button)
+ # Tap or swipe arrows/portrait; all 30 are still reachable. Thumbnails are
+ # retained only on the desktop where five small buttons have room.
+ thumbnail_strip = HBoxContainer.new()
+ thumbnail_strip.hide()
+ canvas.add_child(thumbnail_strip)
+ var detail_panel := _panel(canvas, Vector2(645, 142), Vector2(845, 544))
+ var detail_column := VBoxContainer.new()
+ detail_column.add_theme_constant_override("separation", 7)
+ detail_panel.add_child(detail_column)
+ var tabs := HBoxContainer.new()
+ detail_column.add_child(tabs)
+ overview_button = _button("OVERVIEW", _set_page.bind(false))
+ overview_button.name = "OverviewTab"
+ overview_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ tabs.add_child(overview_button)
+ story_button = _button("STORY", _set_page.bind(true))
+ story_button.name = "StoryTab"
+ story_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ tabs.add_child(story_button)
+ identity_label = _label("", 25)
+ detail_column.add_child(identity_label)
+ role_label = _label("", 14, GOLD)
+ detail_column.add_child(role_label)
+ details_scroll = ScrollContainer.new()
+ details_scroll.name = "DetailsScroll"
+ details_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ details_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+ detail_column.add_child(details_scroll)
+ var contents := VBoxContainer.new()
+ contents.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ details_scroll.add_child(contents)
+ overview = VBoxContainer.new()
+ overview.name = "Overview"
+ overview.add_theme_constant_override("separation", 10)
+ contents.add_child(overview)
+ story = VBoxContainer.new()
+ story.name = "Story"
+ story.add_theme_constant_override("separation", 14)
+ contents.add_child(story)
 
 func _build() -> void:
  var background := ColorRect.new()
@@ -282,7 +396,7 @@ func _create_overview(data: CharacterData) -> void:
  overview.add_child(_body("Reassesses during combat. Active ability effects can temporarily override these instincts.", 15, MUTED))
  overview.add_child(_label("BASE STATS", 16, GOLD))
  var stats := GridContainer.new()
- stats.columns = 3
+ stats.columns = 2 if mobile_browser else 3
  stats.add_theme_constant_override("h_separation", 8)
  stats.add_theme_constant_override("v_separation", 8)
  overview.add_child(stats)
@@ -314,6 +428,7 @@ func _create_overview(data: CharacterData) -> void:
   card.add_child(column)
   column.add_child(_label("%d %s  ·  %s" % [2 if i == 0 else 4, data.faction, bonus[0]], 19, GOLD))
   column.add_child(_body(bonus[1], 17))
+ _create_exploration_claim(overview, data, "overview")
  overview.add_child(_button("Open Story  →", _set_page.bind(true)))
 
 func _ability(definition: Dictionary, category: String) -> void:
@@ -347,11 +462,35 @@ func _create_story(data: CharacterData) -> void:
  story.add_child(_body(CharacterInstincts.relationship_text(data.character_name), 19))
  story.add_child(_label("SPECIES & INSTINCT", 16, GOLD))
  story.add_child(_body(CharacterInstincts.inspiration_text(data.character_name, data.faction), 17, MUTED))
+ _create_exploration_claim(story, data, "story")
  story.add_child(_button("←  Back to Overview", _set_page.bind(false)))
+
+func _create_exploration_claim(page: VBoxContainer, data: CharacterData, section: String) -> void:
+ var reward: int = PlayerProfile.exploration_reward_for(data.character_name, section)
+ if reward <= 0:
+  return
+ page.add_child(_body("Exploration reward · one-time, guest-local Nectar. Mark this page read after exploring it.", 16, MUTED))
+ var button := _button("", func() -> void: pass)
+ button.name = "ExplorationClaim"
+ page.add_child(button)
+ var refresh := func():
+  var claimed: bool = PlayerProfile.exploration_claimed(data.character_name, section)
+  button.disabled = claimed or not PlayerProfile.available
+  button.text = "Claimed · %d Nectar" % reward if claimed else ("Mark read · +%d local Nectar" % reward if PlayerProfile.available else "Guest profile unavailable")
+ refresh.call()
+ button.pressed.connect(func():
+  # Ignore a stale or hidden button if the player switched pages or characters.
+  if current_character() != data or not page.visible or button.get_parent() != page or button.is_queued_for_deletion():
+   return
+  var result: String = PlayerProfile.claim_exploration(data.character_name, section)
+  refresh.call()
+  if result == "save_failed":
+   button.text = "Save failed · retry +%d Nectar" % reward
+ )
 
 func _create_thumbnails() -> void:
  _clear(thumbnail_strip)
- if filtered.is_empty():
+ if mobile_browser or filtered.is_empty():
   return
  # Keep the current five-member clan together when all clans are visible.
  var page_start: int = (selected_index / 5) * 5

@@ -45,7 +45,7 @@ func _refresh() -> void:
 	summary.text = "GUEST / LOCAL   •   LEVEL %d   •   %d NECTAR" % [p.level, p.nectar] if p.available else "GUEST / LOCAL PROFILE UNAVAILABLE"
 	action.text = "PLAY TRIAL • OWNED" if PlayerProfile.owns_review_contract() else "UNLOCK TRIAL • 100 LOCAL NECTAR"
 	action.disabled = not p.available or (not PlayerProfile.owns_review_contract() and p.nectar < PlayerProfile.REVIEW_CONTRACT_COST)
-	status.text = "Permanent local unlock; replay without charge." if PlayerProfile.owns_review_contract() else ("Earn Nectar in normal VS AI." if action.disabled else "One-time local unlock. Review/test price only.")
+	status.text = "Permanent local unlock; replay without charge." if PlayerProfile.owns_review_contract() else ("Earn local Nectar in VS AI or explore Characters." if action.disabled else "One-time local unlock. Review/test price only.")
 
 func _activate_contract() -> void:
 	if PlayerProfile.owns_review_contract():
