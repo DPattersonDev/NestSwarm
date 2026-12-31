@@ -5,7 +5,7 @@ Dedicated cumulative review branch: atlas/animation-rook. No gameplay edits.
 - [x] Brontis: first original cutout shield-bash and planted stance/stride review. Fine art seam/GUI review still pending.
 - [x] Ignivar: source-derived cannon recoil, weighted planted gait, upgraded release cue; rendered seam/device QA pending.
 - [x] Kharvos: rigid two-handed hammer sweep, grounded stride, actual Seismic Breaker cue; rendered seam/device QA pending.
-- [ ] Virex
+- [x] Virex: airborne scythe sweep, glide and actual shield-break cue; graphical/device QA pending.
 - [ ] Karnyx
 - [ ] Myraxa
 - [ ] Raxen
@@ -31,5 +31,9 @@ Original hammer/upper body and both grips remain one rigid assembly through weig
 - Upgraded actual special fixture uses existing database Seismic Breaker upgrade and seeds attack count7 and groundbreaker counter1 in both runs. Actual eighth hit starts cooldown, stronger cue seen. Paired traces identical 100% winner2/642 frames SHA256 2273dacc4cdb45d0e176f88b3c22c6f4e079f7b2c1ced1b0158fdca872dbe0e1; 75% winner2/845 frames SHA256 afcaf6f523bfda06c8c7acd5d2a53c7407980a9e269017f0da51581575ad4f16. Controlled fixture, not natural eight-attack run.
 - Headless transform-derived enlarged preview inspected and cloth repartition retained center skirt rather than moving it across knees. Grips remain intact; thigh/waist overlap still needs graphical seam review, faster direction changes and physical phone validation. No actual Godot graphical capture. Existing atlas fallback maintained. Next: Virex.
 
-## Virex work in progress
-Source-derived airborne scythe/guard/leg articulation. Attack cue follows actual release and compares existing Shatterstrike/Shellbreaker cooldown markers, no gameplay changes. Airborne gliding original pose does not claim planted feet. Pending exact geometry, visual silhouette and paired actual 4v4 tests; not ready for integration.
+## Virex fourth review batch (Dec 31)
+Fast-forwarded only the assigned branch from 979e2d0 to current main 0d1c97f (verified ancestor). Original source portrait cutouts: rigid scythe and gripping arm, separately articulated guard and both airborne legs, body-attached iridescent fins. Anticipation, release-locked sweep and fade to recovery; speed-weighted glide retains original tucked foot and trailing boot, so no planted-foot claim. Stronger visual cue reads actual new Shatterstrike/Shellbreaker cooldown marker compared with prior nonattack pose. No changes to shared gameplay/controller.
+- Final Godot 4.8 import exit 0, 221 attack + 10,800 glide samples pass. Scythe rigid transformed point-distance error <=.000068665px attack / .000053406px glide; test point travels 59.086 source px from idle to release (~6.9px at 56px battle figure). No non-finite values; no early cue, correct real marker and no repeated false cue in controlled stub.
+- Actual 4v4 baseline/candidate every-frame trace includes target, HP, shield, attacks, position and velocity. Virex-only rig removed in baseline, all other integrated rigs preserved. 100% winner2/665 frames SHA256 85597c0f538a4bfe0897fb32aff1e5671767639ef7f27beb430ec4d2beae288d; 75% winner2/880 frames SHA256 f4a2221ae553163265974579e628ba3cde48caf7c8ccd0a5c7b7b34cbcf034da. All matched byte-for-byte; real walk/attack/release observed.
+- Controlled upgraded fixture equips existing DB Shatterstrike and gives opponent units initial 40 shield via real receive_shield(40,20). Actual shielded attack starts Shatterstrike cooldown and stronger cue seen at both speeds; 100% winner2/600 frames SHA256 67fe5bb81aa7efccdd70f414e95502dd92a412136821acd44297385263b29339; 75% winner2/790 frames SHA256 95c800d1bbbb3eae75b1abb31c2e1e737c57526407d85c78275971b8a444da2b. Trace parity exact after full scythe tail refinement.
+- Inspected actual headless sampled transforms reconstructed with original layers: extended scythe tail mask removes visible stray shaft strip, identity retained. Some hidden shoulder/joint overlap remains approximate; not Godot graphical capture, no TFT-level quality or physical iPhone FPS claim. Existing atlas fallback maintained. Stop after Virex this sprint.

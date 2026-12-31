@@ -62,7 +62,7 @@ const CONFIG := {
         210
       ],
       "offset": [
-        -199,
+        -162,
         -199
       ],
       "parent": "",
